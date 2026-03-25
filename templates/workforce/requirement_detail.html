@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}{{ requirement.title }} — Role Detail{% endblock %}
+{% block nav_roles %}active{% endblock %}
+
+{% block content %}
+<div x-data="{ tab: '{{ default_tab }}' }">
+
+  <!-- ── Breadcrumb + Header ──────────────────────────────── -->
+  <div class="mb-5">
+    <a href="{% url 'workforce:requirement_list' %}" class="text-sm text-muted hover:text-ink flex items-center gap-1 mb-3">
+      ← Back to Open Roles
+    </a>
+
+    <div class="card p-6 mb-4">
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div class="flex-1">
+          <p class="text-xs font-medium text-gold uppercase tracking-wider mb-1">Open Role</p>
+          <h1 class="font-display text-3xl font-semibold text-ink mb-2">{{ requirement.title }}</h1>
+          <div class="flex flex-wrap gap-4 text-sm text-slate">
+            {% if requirement.department %}<span>📁 {{ requirement.department }}</span>{% endif %}
+            {% if requirement.location %}<span>📍 {{ requirement.location }}</span>{% endif %}
+            {% if requirement.experience_min %}<span>⏱ {{ requirement.experience_min }}{% if requirement.experience_max %}–{{ requirement.experience_max }}{% endif %}+ yrs</span>{% endif %}
+            <span class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full font-medium">{{ requirement.get_status_display }}</span>
+          </div>
+        </div>
+        <a href="{% url 'workforce:find_candidates' requirement.pk %}" class="btn-primary flex-shrink-0 flex items-center gap-2">
+          🔍 Analyze Candidates
+        </a>
+      </div>
+    </div>
+
+    <!-- ── Sub-tabs ───────────────────────────────────────── -->
+    <div class="flex border-b border-black/8 mb-6 gap-1">
+      <button @click="tab='job_description'"
+        :class="tab==='job_description' ? 'border-b-2 border-gold text-gold font-semibold' : 'text-slate hover:text-ink'"
+        class="px-5 py-3 text-sm transition-colors">
+        📄 Job Description
+      </button>
+      <button @click="tab='analysis'"
+        :class="tab==='analysis' ? 'border-b-2 border-gold text-gold font-semibold' : 'text-slate hover:text-ink'"
+        class="px-5 py-3 text-sm transition-colors flex items-center gap-2">
+        🧠 Analysis
+        {% if total_analyzed > 0 %}
+        <span class="bg-gold/15 text-gold text-xs font-bold px-2 py-0.5 rounded-full">{{ total_analyzed }}</span>
+        {% endif %}
+      </button>
+      <button @click="tab='pipeline'"
+        :class="tab==='pipeline' ? 'border-b-2 border-gold text-gold font-semibold' : 'text-slate hover:text-ink'"
+        class="px-5 py-3 text-sm transition-colors">
+        🚀 Pipeline
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB: Job Description ───────────────────────────────────── -->
+  <div x-show="tab==='job_description'" x-transition>
+
+    <!-- Skills -->
+    <div class="card p-6 mb-4">
+      <h3 class="text-xs font-semibold text-slate uppercase tracking-widest mb-4">Required Skills</h3>
+      <div class="flex flex-wrap gap-2">
+        {% if requirement.enhanced_jd_json and requirement.enhanced_jd_json.structured_skills %}
+          {% for skill in requirement.enhanced_jd_json.structured_skills %}
+            <span class="text-xs px-3 py-1.5 rounded-full font-medium
+              {% if skill.priority == 'high' %}bg-ink text-paper
+              {% elif skill.priority == 'medium' %}bg-black/8 text-ink
+              {% else %}bg-paper border border-black/8 text-slate{% endif %}">
+              {{ skill.name }}
+            </span>
+          {% endfor %}
+        {% elif requirement.enhanced_jd_json and requirement.enhanced_jd_json.skills %}
+          {% for skill in requirement.enhanced_jd_json.skills.technical %}
+            <span class="text-xs bg-black/8 text-ink px-3 py-1.5 rounded-full font-medium">{{ skill }}</span>
+          {% endfor %}
+          {% for skill in requirement.enhanced_jd_json.skills.soft %}
+            <span class="text-xs bg-paper border border-black/8 text-slate px-3 py-1.5 rounded-full">{{ skill }}</span>
+          {% endfor %}
+        {% else %}
+          <span class="text-sm text-muted">No skills extracted yet.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- JD Text -->
+    <div class="card p-6">
+      <h3 class="text-xs font-semibold text-slate uppercase tracking-widest mb-4">Job Description</h3>
+      <div class="text-sm text-ink/80 whitespace-pre-wrap leading-relaxed">{{ requirement.jd_text }}</div>
+    </div>
+  </div>
+
+  <!-- ── TAB: Analysis ─────────────────────────────────────────── -->
+  <div x-show="tab==='analysis'" x-transition>
+    {% if total_analyzed == 0 %}
+      <div class="card p-12 text-center">
+        <div class="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-4">
+          <span class="text-2xl">🧠</span>
+        </div>
+        <h3 class="font-display text-xl font-semibold text-ink mb-2">No Analysis Yet</h3>
+        <p class="text-sm text-slate mb-6">Run an AI analysis on a shortlist of candidates to see ranked results here.</p>
+        <a href="{% url 'workforce:find_candidates' requirement.pk %}" class="btn-primary">🔍 Analyze Candidates</a>
+      </div>
+    {% else %}
+
+      <!-- Stat Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="card p-5 text-center">
+          <p class="text-xs text-muted uppercase tracking-widest mb-1">Analyzed</p>
+          <p class="font-display text-3xl font-semibold text-ink">{{ total_analyzed }}</p>
+        </div>
+        <div class="card p-5 text-center">
+          <p class="text-xs text-muted uppercase tracking-widest mb-1">Avg Match</p>
+          <p class="font-display text-3xl font-semibold text-gold">{{ avg_score }}%</p>
+        </div>
+        <div class="card p-5 text-center">
+          <p class="text-xs text-muted uppercase tracking-widest mb-1">Top Candidate</p>
+          <p class="font-display text-lg font-semibold text-ink truncate">
+            {% if top_candidate %}{{ top_candidate.employee.full_name }}{% else %}—{% endif %}
+          </p>
+        </div>
+        <div class="card p-5 text-center">
+          <p class="text-xs text-muted uppercase tracking-widest mb-1">Available Pool</p>
+          <p class="font-display text-3xl font-semibold text-ink">{{ available_count }}</p>
+        </div>
+      </div>
+
+      <!-- Candidate Table -->
+      <div class="card overflow-hidden">
+        <div class="p-5 border-b border-black/5 flex items-center justify-between">
+          <h3 class="font-semibold text-ink text-sm">Matched Candidates</h3>
+          <a href="{% url 'workforce:find_candidates' requirement.pk %}" class="text-xs text-gold hover:underline">+ Run New Analysis</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50/60 text-xs text-slate uppercase tracking-wider">
+              <tr>
+                <th class="px-5 py-3 text-left">Candidate</th>
+                <th class="px-3 py-3 text-center">Overall</th>
+                <th class="px-3 py-3 text-center">Tech</th>
+                <th class="px-3 py-3 text-center">Soft</th>
+                <th class="px-3 py-3 text-center">Exp</th>
+                <th class="px-3 py-3 text-center">Domain</th>
+                <th class="px-3 py-3 text-center">Project</th>
+                <th class="px-3 py-3 text-center">Readiness</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/4">
+              {% for a in analyses %}
+              <tr class="hover:bg-black/2 transition-colors">
+                <td class="px-5 py-4">
+                  <p class="font-medium text-ink">{{ a.employee.full_name }}</p>
+                  <p class="text-xs text-slate">{{ a.employee.current_title|default:"" }}{% if a.employee.department %} · {{ a.employee.department }}{% endif %}</p>
+                </td>
+                <td class="px-3 py-4 text-center">
+                  <span class="inline-flex items-center justify-center w-12 h-8 rounded-lg font-bold text-sm
+                    {% if a.overall_score >= 75 %}bg-emerald-50 text-emerald-700
+                    {% elif a.overall_score >= 50 %}bg-amber-50 text-amber-700
+                    {% else %}bg-red-50 text-red-700{% endif %}">
+                    {{ a.overall_score }}%
+                  </span>
+                </td>
+                <td class="px-3 py-4 text-center text-slate">{{ a.technical_skills_score|default:"—" }}</td>
+                <td class="px-3 py-4 text-center text-slate">{{ a.soft_skills_score|default:"—" }}</td>
+                <td class="px-3 py-4 text-center text-slate">{{ a.experience_score|default:"—" }}</td>
+                <td class="px-3 py-4 text-center text-slate">{{ a.domain_knowledge_score|default:"—" }}</td>
+                <td class="px-3 py-4 text-center text-slate">{{ a.project_relevance_score|default:"—" }}</td>
+                <td class="px-3 py-4 text-center">
+                  <span class="text-xs px-2 py-1 rounded-full
+                    {% if 'immediate' in a.result_json.transition_readiness|lower|default:'' %}bg-emerald-50 text-emerald-700
+                    {% elif '1-3' in a.result_json.transition_readiness|default:'' %}bg-amber-50 text-amber-700
+                    {% else %}bg-slate-100 text-slate{% endif %}">
+                    {{ a.result_json.transition_readiness|default:"—" }}
+                  </span>
+                </td>
+                <td class="px-4 py-4 text-right">
+                  <a href="{% url 'engine:analysis_detail' a.pk %}" class="text-xs text-gold hover:underline font-medium">View →</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── TAB: Pipeline ──────────────────────────────────────────── -->
+  <div x-show="tab==='pipeline'" x-transition>
+    <div class="card p-12 text-center">
+      <div class="w-16 h-16 rounded-full bg-ink/5 flex items-center justify-center mx-auto mb-4">
+        <span class="text-2xl">🚀</span>
+      </div>
+      <h3 class="font-display text-xl font-semibold text-ink mb-2">Pipeline Coming Soon</h3>
+      <p class="text-sm text-slate">Deploy candidates to this role and track their progress through the hiring pipeline.</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

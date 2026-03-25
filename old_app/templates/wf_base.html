@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Workforce Intelligence{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}AI-powered internal talent redeployment platform.{% endblock %}" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            body:    ['DM Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            ink:   '#0d1117',
+            slate: '#4a5568',
+            paper: '#f5f4f0',
+            gold:  '#c8952a',
+            muted: '#8a9099',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Alpine.js -->
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+  <style>
+    body { font-family: 'DM Sans', sans-serif; background: #f5f4f0; color: #0d1117; }
+    .font-display { font-family: 'Fraunces', Georgia, serif; }
+    .nav-link { @apply text-slate text-sm font-medium px-3 py-2 rounded-md hover:bg-white/60 hover:text-ink transition-colors duration-150; }
+    .nav-link.active { @apply bg-white text-ink shadow-sm; }
+    .btn-primary { @apply inline-flex items-center gap-2 bg-ink text-paper text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate transition-colors duration-150 cursor-pointer; }
+    .btn-ghost  { @apply inline-flex items-center gap-2 border border-ink/20 text-ink text-sm font-medium px-4 py-2 rounded-lg hover:bg-ink/5 transition-colors duration-150 cursor-pointer; }
+    .card { @apply bg-white rounded-2xl border border-black/5 shadow-sm; }
+  </style>
+</head>
+<body class="h-full min-h-screen">
+
+  <!-- ── Top Navigation ─────────────────────────────────── -->
+  <nav class="bg-white border-b border-black/5 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-14">
+
+        <!-- Logo -->
+        <a href="{% url 'workforce:dashboard' %}" class="font-display text-lg font-semibold text-ink tracking-tight flex items-center gap-2">
+          <span class="text-gold">◆</span> Workforce Intelligence
+        </a>
+
+        <!-- Nav Links (non-mobile) -->
+        <div class="hidden md:flex items-center gap-1">
+          <a href="{% url 'workforce:dashboard' %}"       class="nav-link {% block nav_dashboard %}{% endblock %}">Dashboard</a>
+          <a href="{% url 'workforce:requirement_list' %}" class="nav-link {% block nav_roles %}{% endblock %}">Open Roles</a>
+          <a href="{% url 'workforce:employee_list' %}"   class="nav-link {% block nav_employees %}{% endblock %}">Employees</a>
+        </div>
+
+        <!-- User actions -->
+        <div class="flex items-center gap-3">
+          {% if user.is_authenticated %}
+            <span class="text-xs text-muted hidden md:block">{{ user.get_full_name|default:user.email }}</span>
+            <a href="{% url 'accounts:logout' %}" class="text-xs text-slate hover:text-ink transition-colors">Sign out</a>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Page Content ────────────────────────────────────── -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Global CSRF meta for JS fetch ─────────────────── -->
+  <script>
+    // Expose CSRF token for all Alpine.js fetch() calls
+    const CSRF_TOKEN = '{{ csrf_token }}';
+    const headers = { 'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json' };
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,1309 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="analysisDetail()" x-init="init()" class="space-y-6">
+
+    <!-- Header: two-column layout -->
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+
+        <!-- LEFT: Candidate info + meta -->
+        <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-4">
+                <!-- Back button -->
+                {% if user_role != 'interviewer' %}
+                <a x-show="analysis.job_id" :href="'/jobs/' + analysis.job_id"
+                    class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors group">
+                    <svg class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                    Back to Job
+                </a>
+                {% else %}
+                <!-- back to my interviews page -->
+                <a href="/my-interviews/"
+                    class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors group">
+                    <svg class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                    </svg>
+                    Back to Interviews
+                </a>
+                {% endif %}
+                <span class="text-gray-300">|</span>
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900" x-text="analysis.candidate_name || 'Loading...'">
+                        Loading...
+                    </h2>
+                    <div class="flex items-center gap-3 mt-0.5">
+                        <p class="text-sm text-gray-500" x-text="analysis.job_title || ''"></p>
+                        <span x-show="analysis.job_company" class="text-xs text-gray-400">·</span>
+                        <p class="text-sm text-gray-500" x-text="analysis.job_company || ''"></p>
+                    </div>
+                </div>
+            </div>
+            <!-- Meta row -->
+            <div class="flex items-center gap-6 text-xs text-gray-500 mt-3" x-show="analysis.created_at">
+                <span class="flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Analyzed <span class="font-medium text-gray-700 ml-1"
+                        x-text="analysis.created_at ? new Date(analysis.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''"></span>
+                </span>
+                <span class="flex items-center gap-1" x-show="analysis.analyzed_by_name">
+                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                    by <span class="font-medium text-gray-700 ml-1" x-text="analysis.analyzed_by_name"></span>
+                </span>
+                <span class="flex items-center gap-1" x-show="analysis.candidate_email">
+                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    <span x-text="analysis.candidate_email"></span>
+                </span>
+            </div>
+        </div>
+
+        <!-- RIGHT: Premium Score & Actions Card -->
+        {% if user_role != 'interviewer' %}
+        <div class="flex-shrink-0 w-full lg:w-72">
+            <div style="background: linear-gradient(135deg, #f8faff 0%, #eef2ff 50%, #f5f3ff 100%); border: 1px solid rgba(99,102,241,0.15);"
+                class="rounded-2xl shadow-md p-5 relative overflow-hidden">
+                <!-- Subtle decorative accent -->
+                <div
+                    style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:radial-gradient(circle,rgba(99,102,241,0.08) 0%,transparent 70%);border-radius:50%;">
+                </div>
+
+                <!-- Score + Badge -->
+                <div class="flex items-center justify-between mb-3 relative">
+                    <div>
+                        <div class="text-4xl font-extrabold tracking-tight" :style="scoreColor"
+                            x-text="analysis.overall_score + '%'">—</div>
+                        <div class="text-xs font-medium text-indigo-400 mt-0.5">Match Score</div>
+                    </div>
+                    <div x-show="analysis.is_suitable !== undefined">
+                        <span x-show="analysis.is_suitable"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm"
+                            style="background: linear-gradient(135deg, #d1fae5, #a7f3d0); color: #065f46;">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Suitable
+                        </span>
+                        <span x-show="!analysis.is_suitable"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm"
+                            style="background: linear-gradient(135deg, #fee2e2, #fecaca); color: #991b1b;">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                            Not Suitable
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Divider -->
+                <div style="height:1px;background:linear-gradient(90deg,transparent 0%,rgba(99,102,241,0.15) 50%,transparent 100%);"
+                    class="my-3"></div>
+
+                <!-- Email Drafts -->
+                <p
+                    class="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                    Email Drafts
+                </p>
+                <div class="flex gap-2">
+                    <button @click="copyEmail('interview_invite')"
+                        class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-150"
+                        :class="copiedKey === 'interview_invite' ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white/80 text-gray-700 border border-gray-200/80 hover:border-indigo-300 hover:shadow-sm'">
+                        <svg class="w-3.5 h-3.5"
+                            :class="copiedKey === 'interview_invite' ? 'text-white' : 'text-emerald-500'" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span x-text="copiedKey === 'interview_invite' ? 'Copied!' : 'Invite'"></span>
+                    </button>
+                    <button @click="copyEmail('rejection')"
+                        class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-150"
+                        :class="copiedKey === 'rejection' ? 'bg-red-500 text-white shadow-sm' : 'bg-white/80 text-gray-700 border border-gray-200/80 hover:border-indigo-300 hover:shadow-sm'">
+                        <svg class="w-3.5 h-3.5" :class="copiedKey === 'rejection' ? 'text-white' : 'text-red-400'"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span x-text="copiedKey === 'rejection' ? 'Copied!' : 'Reject'"></span>
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div style="height:1px;background:linear-gradient(90deg,transparent 0%,rgba(99,102,241,0.15) 50%,transparent 100%);"
+                    class="my-3"></div>
+
+                <!-- Select for Screening / View Pipeline -->
+                <template x-if="!screeningAdded && !pipelineUrl">
+                    <button @click="addToScreening()"
+                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all duration-200 text-white hover:opacity-90 cursor-pointer shadow-sm"
+                        style="background:#4f46e5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>Select for Screening</span>
+                    </button>
+                </template>
+                <template x-if="screeningAdded && !pipelineUrl">
+                    <button disabled
+                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-300 cursor-default">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Added to Pipeline</span>
+                    </button>
+                </template>
+                <template x-if="pipelineUrl">
+                    <a :href="pipelineUrl"
+                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all duration-200 text-white hover:opacity-90 cursor-pointer shadow-sm"
+                        style="background:#059669">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <span>View in Pipeline →</span>
+                    </a>
+                </template>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Sub Tabs -->
+    <div class="border-b border-gray-200">
+        <nav class="-mb-px flex space-x-8">
+            <button @click="activeTab = 'analysis'"
+                :class="activeTab === 'analysis' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Analysis
+            </button>
+            <button @click="activeTab = 'profile'"
+                :class="activeTab === 'profile' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Candidate Profile
+            </button>
+            <button @click="activeTab = 'timeline'; if(!timelineLoaded) fetchTimeline();"
+                :class="activeTab === 'timeline' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Timeline
+            </button>
+            <button @click="activeTab = 'jd'"
+                :class="activeTab === 'jd' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Job Description
+            </button>
+            <button @click="activeTab = 'questions'"
+                :class="activeTab === 'questions' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-2">
+                Interview Questions
+                <span x-show="analysis.questions_id" class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ========== ANALYSIS TAB ========== -->
+    <style>
+        /* Info tooltip */
+        .score-info-tooltip {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .score-info-tooltip .tip {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e1b4b;
+            color: #e0e7ff;
+            font-size: 11px;
+            line-height: 1.45;
+            padding: 7px 10px;
+            border-radius: 8px;
+            white-space: normal;
+            width: 220px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+            transition: opacity 0.15s ease, visibility 0.15s ease;
+            z-index: 100;
+        }
+
+        .score-info-tooltip .tip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: #1e1b4b;
+        }
+
+        .score-info-tooltip:hover .tip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* SVG ring transition */
+        .ring-progress {
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+
+    <div x-show="activeTab === 'analysis'" x-transition>
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+            <!-- LEFT: Charts + Scores -->
+            <div class="xl:col-span-2 space-y-6">
+
+                <!-- Score Cards Row (with info tooltips) -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <template x-for="s in scoreItems" :key="s.label">
+                        <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 relative">
+                            <!-- Card header: label + info icon -->
+                            <div class="flex items-center justify-between mb-2">
+                                <p class="text-xs font-medium text-gray-500 uppercase tracking-wide" x-text="s.label">
+                                </p>
+                                <div class="score-info-tooltip">
+                                    <svg class="w-3.5 h-3.5 text-gray-300 hover:text-indigo-400 cursor-default transition-colors"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <div class="tip" x-text="s.tooltip"></div>
+                                </div>
+                            </div>
+                            <!-- Value + mini bar -->
+                            <div class="flex items-end justify-between">
+                                <span class="text-2xl font-bold" :style="'color:' + scoreHue(s.value)"
+                                    x-text="s.value + '%'"></span>
+                                <div class="w-14 h-2 rounded-full bg-gray-100 overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-700"
+                                        :style="'width:' + s.value + '%; background:' + scoreHue(s.value)"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Charts Row: SVG Ring + Skill Profile -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                    <!-- Overall Score: SVG circular progress ring -->
+                    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6 flex flex-col items-center">
+                        <!-- Title + info icon -->
+                        <div class="flex items-center gap-1.5 mb-5">
+                            <h4 class="text-sm font-semibold text-gray-500 uppercase tracking-wider">Overall Score</h4>
+                            <div class="score-info-tooltip" style="vertical-align:middle">
+                                <svg class="w-4 h-4 text-gray-300 hover:text-indigo-400 cursor-default transition-colors"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div class="tip">Weighted composite score computed by the AI across all 6
+                                    sub-dimensions. ≥70 = Strong · 60–69 = Good · 45–59 = Fair · &lt;45 = Weak.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SVG Ring -->
+                        <div class="relative" style="width:160px;height:160px">
+                            <svg width="160" height="160" viewBox="0 0 160 160" style="transform:rotate(-90deg)">
+                                <!-- Track -->
+                                <circle cx="80" cy="80" r="64" fill="none" stroke="#f3f4f6" stroke-width="12" />
+                                <!-- Progress -->
+                                <circle cx="80" cy="80" r="64" fill="none"
+                                    :stroke="scoreHue(analysis.overall_score || 0)" stroke-width="12"
+                                    stroke-linecap="round" :stroke-dasharray="2 * Math.PI * 64"
+                                    :stroke-dashoffset="2 * Math.PI * 64 * (1 - (analysis.overall_score || 0) / 100)"
+                                    class="ring-progress" />
+                            </svg>
+                            <!-- Centered text -->
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-3xl font-extrabold"
+                                    :style="'color:' + scoreHue(analysis.overall_score || 0)"
+                                    x-text="(analysis.overall_score || 0) + '%'"></span>
+                                <span class="text-xs text-gray-400 mt-0.5"
+                                    x-text="analysis.is_suitable ? 'Recommended' : 'Not Suitable'"></span>
+                            </div>
+                        </div>
+
+                        <!-- Score tier legend -->
+                        <div class="flex flex-wrap items-center gap-3 mt-4 text-xs text-gray-500">
+                            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full"
+                                    style="background:#10b981"></span>≥70 Strong</span>
+                            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full"
+                                    style="background:#eab308"></span>60–69 Good</span>
+                            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full"
+                                    style="background:#f97316"></span>45–59 Fair</span>
+                            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full"
+                                    style="background:#ef4444"></span>&lt;45 Weak</span>
+                        </div>
+                    </div>
+
+                    <!-- Skill Profile: Radar + top skill matches -->
+                    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex flex-col gap-4">
+                        <h4 class="text-sm font-semibold text-gray-500 uppercase tracking-wider text-center">
+                            Skill Profile
+                        </h4>
+
+                        <!-- Radar chart -->
+                        <!-- <div style="height:180px;position:relative">
+                            <canvas id="radarChart"></canvas>
+                        </div> -->
+
+                        <!-- Top technical skills from skill_matches -->
+                        <div x-show="topTechnicalSkills.length">
+                            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Top Technical
+                                Skills</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="skill in topTechnicalSkills" :key="skill.name">
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border"
+                                        :style="skill.rating >= 4 ? 'background:#ecfdf5;color:#065f46;border-color:#6ee7b7' : skill.rating === 3 ? 'background:#eff6ff;color:#1e40af;border-color:#93c5fd' : 'background:#f9fafb;color:#4b5563;border-color:#d1d5db'">
+                                        <span x-text="skill.name"></span>
+                                        <span class="opacity-60 text-[10px]" x-text="'★'.repeat(skill.rating)"></span>
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Top soft skills -->
+                        <div x-show="topSoftSkills.length">
+                            <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Soft Skills</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="skill in topSoftSkills" :key="skill.name">
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                        <span x-text="skill.name"></span>
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strengths & Gaps -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Strengths -->
+                    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                        <h4 class="text-sm font-semibold text-emerald-700 mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Strengths
+                        </h4>
+                        <ul class="space-y-2">
+                            <template x-for="s in (analysis.strengths || [])" :key="s">
+                                <li class="flex items-start gap-2 text-sm text-gray-700">
+                                    <span class="text-emerald-500 mt-0.5 flex-shrink-0">•</span>
+                                    <span x-text="s"></span>
+                                </li>
+                            </template>
+                            <li x-show="!analysis.strengths || !analysis.strengths.length"
+                                class="text-sm text-gray-400 italic">No strengths listed.</li>
+                        </ul>
+                    </div>
+                    <!-- Gaps -->
+                    <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                        <h4 class="text-sm font-semibold text-red-700 mb-3 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                                </path>
+                            </svg>
+                            Gaps
+                        </h4>
+                        <ul class="space-y-2">
+                            <template x-for="g in (analysis.gaps || [])" :key="g">
+                                <li class="flex items-start gap-2 text-sm text-gray-700">
+                                    <span class="text-red-400 mt-0.5 flex-shrink-0">•</span>
+                                    <span x-text="g"></span>
+                                </li>
+                            </template>
+                            <li x-show="!analysis.gaps || !analysis.gaps.length" class="text-sm text-gray-400 italic">No
+                                gaps identified.</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT: Recommendation + Actions -->
+            <div class="space-y-5">
+
+                <!-- Recommendation -->
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
+                            </path>
+                        </svg>
+                        Recommendation
+                    </h4>
+                    <p class="text-sm text-gray-600 leading-relaxed"
+                        x-text="analysis.recommendation || 'No recommendation summary available.'"
+                        :class="!analysis.recommendation ? 'italic text-gray-400' : ''" style="text-align: justify;">
+                    </p>
+                </div>
+
+                <!-- Talking Points -->
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5"
+                    x-show="analysis.talking_points && analysis.talking_points.length">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3-3-3z">
+                            </path>
+                        </svg>
+                        Talking Points
+                    </h4>
+                    <ul class="space-y-2">
+                        <template x-for="tp in (analysis.talking_points || [])" :key="tp">
+                            <li class="flex items-start gap-2 text-sm text-gray-600">
+                                <span style="color:#4f46e5" class="mt-0.5 flex-shrink-0">›</span>
+                                <span x-text="tp"></span>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== JOB DESCRIPTION TAB ========== -->
+    <div x-show="activeTab === 'jd'" x-transition>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 px-8 py-6">
+
+            <!-- Enhanced JD -->
+            <template x-if="analysis.enhanced_jd && analysis.enhanced_jd.role_overview">
+                <div class="prose max-w-none text-gray-800">
+                    <h4 class="text-lg font-bold text-gray-900">Role Overview</h4>
+                    <p x-text="analysis.enhanced_jd.role_overview" class="text-sm"></p>
+
+                    <template
+                        x-if="analysis.enhanced_jd.key_responsibilities && analysis.enhanced_jd.key_responsibilities.length">
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mt-6">Key Responsibilities</h4>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <template x-for="item in analysis.enhanced_jd.key_responsibilities" :key="item">
+                                    <li class="text-sm text-gray-700" x-text="item"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+
+                    <template x-if="analysis.enhanced_jd.required_skills">
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mt-6">Required Skills</h4>
+                            <template x-if="Array.isArray(analysis.enhanced_jd.required_skills)">
+                                <ul class="list-disc pl-5 space-y-1">
+                                    <template x-for="skill in analysis.enhanced_jd.required_skills" :key="skill">
+                                        <li class="text-sm text-gray-700" x-text="skill"></li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template x-if="!Array.isArray(analysis.enhanced_jd.required_skills)">
+                                <div>
+                                    <template x-if="analysis.enhanced_jd.required_skills.technical">
+                                        <div>
+                                            <p class="font-semibold text-sm mt-3 mb-1">Technical</p>
+                                            <ul class="list-disc pl-5 space-y-1">
+                                                <template x-for="s in analysis.enhanced_jd.required_skills.technical"
+                                                    :key="s">
+                                                    <li class="text-sm text-gray-700" x-text="s"></li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                    <template x-if="analysis.enhanced_jd.required_skills.soft">
+                                        <div>
+                                            <p class="font-semibold text-sm mt-3 mb-1">Soft Skills</p>
+                                            <ul class="list-disc pl-5 space-y-1">
+                                                <template x-for="s in analysis.enhanced_jd.required_skills.soft"
+                                                    :key="s">
+                                                    <li class="text-sm text-gray-700" x-text="s"></li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template x-if="analysis.enhanced_jd.qualifications">
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mt-6">Qualifications</h4>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <template x-for="q in analysis.enhanced_jd.qualifications" :key="q">
+                                    <li class="text-sm text-gray-700" x-text="q"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Fallback: raw JD -->
+            <template x-if="!analysis.enhanced_jd || !analysis.enhanced_jd.role_overview">
+                <div>
+                    <p x-show="analysis.original_jd" class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed"
+                        x-text="analysis.original_jd"></p>
+                    <p x-show="!analysis.original_jd" class="text-sm text-gray-400 italic">No job description available.
+                    </p>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ========== INTERVIEW QUESTIONS TAB ========== -->
+    <div x-show="activeTab === 'questions'" x-transition>
+
+        <!-- Generate Button state (no questions yet) -->
+        <div x-show="!analysis.questions_id && !questions"
+            class="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center">
+            <div class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
+                style="background:rgba(79,70,229,0.08)">
+                <svg class="w-8 h-8" style="color:#4f46e5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                    </path>
+                </svg>
+            </div>
+            <h3 class="text-base font-semibold text-gray-800 mb-1">No Interview Questions Yet</h3>
+            <p class="text-sm text-gray-500 mb-6">Generate a tailored interview guide based on this candidate's
+                analysis.</p>
+            <button @click="generateQuestions()" :disabled="generatingQuestions"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white shadow-sm disabled:opacity-60 transition-all"
+                style="background:#4f46e5" onmouseover="if(!this.disabled) this.style.background='#4338ca'"
+                onmouseout="this.style.background='#4f46e5'">
+                <svg x-show="generatingQuestions" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                </svg>
+                <span x-text="generatingQuestions ? 'Generating...' : 'Generate Interview Guide'"></span>
+            </button>
+        </div>
+
+        <!-- Questions Display -->
+        <div x-show="questions" class="space-y-6">
+
+            <!-- Meta bar -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4 text-sm text-gray-500">
+                    <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
+                            </path>
+                        </svg>
+                        <span x-text="(questions?.metadata?.total_questions || 0) + ' Questions'"></span>
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span x-text="'~' + (questions?.metadata?.estimated_time_minutes || 60) + ' min'"></span>
+                    </span>
+                </div>
+                <!-- Save to PDF -->
+                <button @click="saveQuestionsPdf()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors"
+                    style="color:#4f46e5; border-color:#e0e7ff; background:#f5f3ff;"
+                    onmouseover="this.style.background='#ede9fe'" onmouseout="this.style.background='#f5f3ff'">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Save to PDF
+                </button>
+            </div>
+
+            <!-- Question Sections -->
+            <template x-for="(section, sKey) in questionSections" :key="sKey">
+                <div x-show="section.questions && section.questions.length"
+                    class="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between"
+                        style="background:rgba(79,70,229,0.04)">
+                        <h4 class="text-sm font-semibold" style="color:#4f46e5" x-text="section.title"></h4>
+                        <span class="text-xs text-gray-400 font-medium"
+                            x-text="section.questions.length + ' questions'"></span>
+                    </div>
+                    <ul class="divide-y divide-gray-50">
+                        <template x-for="(q, qi) in section.questions" :key="qi">
+                            <li class="px-6 py-4">
+                                <div class="flex items-start gap-3">
+                                    <span
+                                        class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5"
+                                        style="background:#4f46e5" x-text="qi + 1"></span>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-sm text-gray-800 font-medium"
+                                            x-text="typeof q === 'string' ? q : (q.question_text || q.question || q)">
+                                        </p>
+                                        <template x-if="q.key_points && q.key_points.length">
+                                            <div class="mt-2">
+                                                <p class="text-xs font-semibold text-gray-600 mb-1">Assessment Focus</p>
+                                                <ul class="list-disc list-inside space-y-0.5">
+                                                    <template x-for="(kp, kpi) in q.key_points" :key="kpi">
+                                                        <li class="text-xs text-gray-500" x-text="kp"></li>
+                                                    </template>
+                                                </ul>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </template>
+
+        </div>
+
+    </div>
+
+    <!-- ========== CANDIDATE PROFILE TAB ========== -->
+    <div x-show="activeTab === 'profile'" x-transition class="space-y-6">
+
+        <!-- Basic Info -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="border-t border-gray-200 px-4 py-5 sm:px-6">
+                <dl class="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2">
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Full name</dt>
+                        <dd class="mt-1 text-sm text-gray-900"
+                            x-text="candidateProfile.first_name + ' ' + candidateProfile.last_name"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Role</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="candidateProfile.role || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Email address</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="candidateProfile.email || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Phone</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="candidateProfile.phone || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Location</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="candidateProfile.location || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Links</dt>
+                        <dd class="mt-1 text-sm text-gray-900 flex space-x-4">
+                            <a x-show="candidateProfile.linkedin_url" :href="candidateProfile.linkedin_url"
+                                target="_blank" class="text-blue-600 hover:underline">LinkedIn</a>
+                            <a x-show="candidateProfile.github_url" :href="candidateProfile.github_url" target="_blank"
+                                class="text-gray-800 hover:underline">GitHub</a>
+                            <a x-show="candidateProfile.portfolio_url" :href="candidateProfile.portfolio_url"
+                                target="_blank" class="text-indigo-600 hover:underline">Portfolio</a>
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Skills & Highlights -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+                <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Key Skills</h3>
+                </div>
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="flex flex-wrap gap-2">
+                        <template x-if="candidateProfile.extracted_data && candidateProfile.extracted_data.skills">
+                            <template
+                                x-for="skill in (candidateProfile.extracted_data.skills.technical || []).concat(candidateProfile.extracted_data.skills.soft || [])">
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800"
+                                    x-text="skill"></span>
+                            </template>
+                        </template>
+                        <p x-show="!candidateProfile.extracted_data?.skills" class="text-sm text-gray-500">No skills
+                            extracted.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+                <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Experience Summary</h3>
+                </div>
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="text-sm text-gray-500"
+                        style="display: flex; gap: 10px; justify-content: space-between;">
+                        <div>
+                            <span>Years of Experience: </span>
+                            <span x-text="candidateProfile.extracted_data?.experience_years || 'N/A'"></span>
+                        </div>
+                        <template
+                            x-if="candidateProfile.extracted_data?.work_experience?.length > 2 && candidateProfile.extracted_data?.experience_years">
+                            <span>
+                                <span> Avg Exp per company: </span>
+                                <span
+                                    x-text="(candidateProfile.extracted_data.experience_years / candidateProfile.extracted_data.work_experience.length).toFixed(1) + ' yrs'"
+                                    :class="(candidateProfile.extracted_data.experience_years / candidateProfile.extracted_data.work_experience.length) < 1.5 ? 'text-orange-600 font-semibold' : ''">
+                                </span>
+                            </span>
+                        </template>
+                    </div>
+                    <div class="mt-4 space-y-4">
+                        <template x-for="job in candidateProfile.extracted_data?.work_experience || []">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-900" x-text="job.title"></h4>
+                                <p class="text-xs text-gray-500" x-text="job.company + ' | ' + job.duration"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Education -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Education</h3>
+            </div>
+            <div class="px-4 py-5 sm:p-6">
+                <template x-for="edu in candidateProfile.extracted_data?.education || []">
+                    <div class="mb-4 last:mb-0">
+                        <h4 class="text-sm font-bold text-gray-900" x-text="edu.degree"></h4>
+                        <p class="text-xs text-gray-500" x-text="edu.institution + ' (' + edu.year + ')'"></p>
+                    </div>
+                </template>
+                <p x-show="!candidateProfile.extracted_data?.education?.length" class="text-sm text-gray-500">
+                    No education data available.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========== TIMELINE TAB ========== -->
+    <div x-show="activeTab === 'timeline'" x-transition class="space-y-6">
+        <!-- Timeline for current job pipeline -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100" style="background: rgba(79,70,229,0.04)">
+                <h3 class="text-base font-semibold text-gray-900 flex items-center gap-2">
+                    <svg class="w-5 h-5" style="color:#4f46e5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    Pipeline Journey
+                </h3>
+                <p class="text-xs text-gray-500 mt-0.5"
+                    x-text="timelineApp ? 'Current stage: ' + timelineApp.current_stage_name : 'Not yet in pipeline'">
+                </p>
+            </div>
+
+            <!-- Empty state -->
+            <div x-show="!timelineApp" class="px-6 py-12 text-center">
+                <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                <p class="text-sm text-gray-400">This candidate hasn't been added to the pipeline for this job yet.</p>
+            </div>
+
+            <!-- Timeline entries -->
+            <div x-show="timelineApp" class="px-6 py-5">
+                <div class="ml-1.5 relative">
+                    <div class="absolute left-1.5 top-1 bottom-1 w-px bg-gray-200"></div>
+                    <template x-for="t in (timelineApp?.timeline || [])" :key="t.id">
+                        <div class="flex items-start gap-3 pb-4 relative">
+                            <div class="w-3.5 h-3.5 rounded-full flex-shrink-0 z-10 mt-0.5 border-2 border-white shadow-sm"
+                                :style="'background:' + (t.is_comment_only ? '#9ca3af' : (t.to_stage_color || '#6366f1'))">
+                            </div>
+                            <div class="min-w-0 flex-1 bg-gray-50 rounded-lg p-3">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <p x-show="!t.is_comment_only" class="text-sm font-medium text-gray-700">
+                                        <span x-show="t.from_stage_name" class="text-gray-400"
+                                            x-text="t.from_stage_name + '  →  '"></span>
+                                        <span class="font-semibold" :style="'color:' + (t.to_stage_color || '#4f46e5')"
+                                            x-text="t.to_stage_name"></span>
+                                    </p>
+                                    <p x-show="t.is_comment_only" class="text-sm font-medium text-gray-500">💬 Comment
+                                    </p>
+                                    <span class="text-[10px] text-gray-400" x-text="timeAgo(t.created_at)"></span>
+                                </div>
+                                <p x-show="t.notes" class="text-sm text-gray-600 mt-1.5 leading-relaxed"
+                                    x-text="t.notes"></p>
+                                <p class="text-[10px] text-gray-400 mt-1"
+                                    x-text="'by ' + (t.moved_by_name || 'System')"></p>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="!timelineApp?.timeline?.length" class="text-xs text-gray-400 italic ml-6">No activity
+                        recorded yet.</div>
+                </div>
+            </div>
+
+            <!-- Comment box — visible for current stage -->
+            <div x-show="timelineApp" class="px-6 py-4 border-t border-gray-100 bg-gray-50">
+                <p class="text-xs font-semibold text-gray-600 mb-2">Add a comment</p>
+                <div class="flex gap-3">
+                    <textarea x-model="timelineComment" rows="2" placeholder="Share your feedback on this candidate..."
+                        class="flex-1 block w-full border-gray-300 rounded-lg shadow-sm text-sm p-2.5 border focus:ring-indigo-500 focus:border-indigo-500 resize-none"></textarea>
+                    <button @click="submitTimelineComment()" :disabled="!timelineComment.trim() || submittingComment"
+                        class="self-end px-4 py-2 rounded-lg text-sm font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="background:#4f46e5">
+                        <span x-show="!submittingComment">Post</span>
+                        <span x-show="submittingComment">
+                            <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                    stroke-width="4" />
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div x-show="toast" x-transition
+        class="fixed top-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white"
+        style="background:#4f46e5; top:20px">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span x-text="toast"></span>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    function analysisDetail() {
+        return {
+            analysisId: '{{ analysis_id }}',
+            analysis: {},
+            questions: null,
+            activeTab: 'analysis',
+            generatingQuestions: false,
+            copiedKey: null,
+            toast: null,
+            _toastTimer: null,
+            _speedometerChart: null,
+            _radarChart: null,
+            pipelineUrl: null,
+            pipelineAppId: null,
+
+            // Candidate Profile tab
+            candidateProfile: {},
+            profileLoaded: false,
+
+            // Timeline tab
+            timelineApp: null,
+            timelineLoaded: false,
+            timelineComment: '',
+            submittingComment: false,
+
+            // ------- Computed -------
+            get scoreColor() {
+                const s = this.analysis.overall_score || 0;
+                const c = s >= 70 ? '#10b981' : s >= 60 ? '#eab308' : s >= 45 ? '#f97316' : '#ef4444';
+                return `color:${c}`;
+            },
+
+            scoreHue(v) {
+                return v >= 70 ? '#10b981' : v >= 60 ? '#eab308' : v >= 45 ? '#f97316' : '#ef4444';
+            },
+
+            get scoreItems() {
+                const a = this.analysis;
+                return [
+                    { label: 'Technical Skills', value: Math.round(a.technical_skills_score || 0), tooltip: 'Rates the depth & breadth of hard skills (languages, frameworks, tools) vs. job requirements. AI-rated 0–10, shown as %.' },
+                    { label: 'Soft Skills', value: Math.round(a.soft_skills_score || 0), tooltip: 'Evaluates communication, leadership, teamwork and interpersonal traits evident from the resume. AI-rated 0–10.' },
+                    { label: 'Experience', value: Math.round(a.experience_score || 0), tooltip: `Measures years and relevance of professional experience relative to the role's seniority requirements. AI-rated 0-10.` },
+                    { label: 'Education', value: Math.round(a.education_score || 0), tooltip: 'Assesses degree level, field of study, and any certifications relevant to this position. AI-rated 0–10.' },
+                    { label: 'Domain Knowledge', value: Math.round(a.domain_knowledge_score || 0), tooltip: 'Gauges industry-specific knowledge and familiarity with the business domain of this role. AI-rated 0–10.' },
+                    { label: 'Project Relevance', value: Math.round(a.project_relevance_score || 0), tooltip: `Evaluates how closely the candidate's past projects align with the responsibilities of this role. AI-rated 0-10.` },
+                ];
+            },
+
+            get topTechnicalSkills() {
+                const sm = this.analysis.skill_matches;
+                if (!sm || !sm.technical) return [];
+                return Object.entries(sm.technical)
+                    .map(([name, v]) => ({ name, rating: v.rating || 0 }))
+                    .sort((a, b) => b.rating - a.rating)
+                    .slice(0, 5);
+            },
+
+            get topSoftSkills() {
+                const sm = this.analysis.skill_matches;
+                if (!sm || !sm.soft) return [];
+                return Object.entries(sm.soft)
+                    .map(([name, v]) => ({ name, rating: v.rating || 0 }))
+                    .sort((a, b) => b.rating - a.rating)
+                    .slice(0, 4);
+            },
+
+            get questionSections() {
+                if (!this.questions) return {};
+                // The AI returns a flat questions[] array with a `category` field on each item.
+                // Group them into sections by category.
+                const flat = Array.isArray(this.questions.questions)
+                    ? this.questions.questions
+                    : (Array.isArray(this.questions) ? this.questions : []);
+
+                const categoryMeta = {
+                    technical: 'Technical Questions',
+                    behavioral: 'Behavioral Questions',
+                    situational: 'Situational Questions',
+                    role_specific: 'Role-Specific Questions',
+                    culture: 'Culture Fit Questions',
+                    culture_fit: 'Culture Fit Questions',
+                    general: 'General Questions',
+                };
+
+                const grouped = {};
+                for (const q of flat) {
+                    const cat = (q.category || 'general').toLowerCase();
+                    if (!grouped[cat]) grouped[cat] = [];
+                    grouped[cat].push(q);
+                }
+
+                const sections = {};
+                for (const [cat, qs] of Object.entries(grouped)) {
+                    sections[cat] = { title: categoryMeta[cat] || cat, questions: qs };
+                }
+                return sections;
+            },
+
+            // ------- Lifecycle -------
+            async init() {
+                await this.fetchAnalysis();
+                if (this.analysis.questions_id) {
+                    await this.fetchQuestions(this.analysis.questions_id);
+                }
+                // Check if already in pipeline
+                await this.checkPipelineStatus();
+                // Load candidate profile eagerly
+                await this.fetchCandidateProfile();
+                this.$nextTick(() => this.initCharts());
+            },
+
+            async fetchAnalysis() {
+                try {
+                    const res = await fetch(`/api/v1/analyses/${this.analysisId}`);
+                    const data = await res.json();
+                    this.analysis = data.data;
+                } catch (e) { console.error(e); }
+            },
+
+            async checkPipelineStatus() {
+                // Check if candidate has an active application in this job's pipeline
+                if (!this.analysis.job_id || !this.analysis.candidate_id) return;
+                try {
+                    const res = await fetch(`/api/v1/jobs/${this.analysis.job_id}/pipeline/`);
+                    const data = await res.json();
+                    if (data.status !== 'success') return;
+                    // Search across all stages
+                    for (const stage of data.data.stages) {
+                        const app = stage.applications?.find(
+                            a => a.candidate_id === this.analysis.candidate_id
+                        );
+                        if (app) {
+                            this.pipelineAppId = app.id;
+                            // Build pipeline URL with ?app= param so board can auto-open the panel
+                            this.pipelineUrl = `/jobs/${this.analysis.job_id}/pipeline?app=${app.id}`;
+                            return;
+                        }
+                    }
+                } catch (e) { console.error('Pipeline check error', e); }
+            },
+
+            async fetchQuestions(qId) {
+                try {
+                    const res = await fetch(`/api/v1/interview-questions/${qId}`);
+                    const data = await res.json();
+                    this.questions = data.data?.questions || null;
+                } catch (e) { console.error(e); }
+            },
+
+            // ------- Charts -------
+            initCharts() {
+                this.initRadar();
+            },
+
+            initRadar() {
+                const canvas = document.getElementById('radarChart');
+                if (!canvas) return;
+                if (this._radarChart) { this._radarChart.destroy(); }
+                const a = this.analysis;
+                this._radarChart = new Chart(canvas, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Technical', 'Soft Skills', 'Experience', 'Education', 'Domain', 'Projects'],
+                        datasets: [{
+                            label: 'Score',
+                            data: [
+                                a.technical_skills_score || 0,
+                                a.soft_skills_score || 0,
+                                a.experience_score || 0,
+                                a.education_score || 0,
+                                a.domain_knowledge_score || 0,
+                                a.project_relevance_score || 0,
+                            ],
+                            backgroundColor: 'rgba(79,70,229,0.15)',
+                            borderColor: '#4f46e5',
+                            borderWidth: 2,
+                            pointBackgroundColor: '#4f46e5',
+                            pointRadius: 3,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                min: 0, max: 100,
+                                ticks: { stepSize: 25, font: { size: 10 }, color: '#9ca3af', backdropColor: 'transparent' },
+                                grid: { color: '#e5e7eb' },
+                                pointLabels: { font: { size: 11 }, color: '#6b7280' }
+                            }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            },
+
+            // ------- Actions -------
+            async generateQuestions() {
+                this.generatingQuestions = true;
+                try {
+                    const csrfToken = document.cookie.split('; ')
+                        .find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+                    const res = await fetch('/api/v1/interview-questions', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify({ analysis_id: this.analysisId })
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.questions = data.data.questions;
+                        this.analysis.questions_id = data.data.id;
+                        this.showToast('Interview guide generated!');
+                    } else {
+                        this.showToast('Failed to generate questions.');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    this.showToast('Error generating questions.');
+                } finally {
+                    this.generatingQuestions = false;
+                }
+            },
+
+            saveQuestionsPdf() {
+                const sections = this.questionSections;
+                const a = this.analysis;
+                const candidate = a.candidate_name || 'Unknown';
+                const job = a.job_title || 'Unknown';
+                const company = a.company || '';
+
+                let html = `<html><head><title>Interview Questions - ${candidate}</title>
+                <style>
+                    body { font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937; padding: 40px; line-height: 1.6; }
+                    h1 { font-size: 20px; color: #4f46e5; margin-bottom: 4px; }
+                    .meta { font-size: 12px; color: #6b7280; margin-bottom: 24px; }
+                    .section-title { font-size: 15px; font-weight: 700; color: #4f46e5; margin: 20px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #e0e7ff; }
+                    .question { margin-bottom: 14px; page-break-inside: avoid; }
+                    .q-num { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: #4f46e5; color: #fff; text-align: center; font-size: 11px; font-weight: 700; line-height: 22px; margin-right: 8px; }
+                    .q-text { font-size: 13px; font-weight: 600; }
+                    .focus-title { font-size: 11px; font-weight: 700; color: #374151; margin: 4px 0 2px 30px; }
+                    .focus-list { margin: 0 0 0 44px; padding: 0; }
+                    .focus-list li { font-size: 11px; color: #6b7280; margin-bottom: 1px; }
+                    @media print { body { padding: 20px; } }
+                </style></head><body>`;
+                html += `<h1>Interview Questions</h1>`;
+                html += `<div class="meta">${candidate} · ${job}${company ? ' · ' + company : ''}</div>`;
+
+                for (const [key, section] of Object.entries(sections)) {
+                    if (!section.questions || !section.questions.length) continue;
+                    html += `<div class="section-title">${section.title} (${section.questions.length})</div>`;
+                    section.questions.forEach((q, i) => {
+                        const text = typeof q === 'string' ? q : (q.question_text || q.question || q);
+                        html += `<div class="question"><span class="q-num">${i + 1}</span><span class="q-text">${text}</span>`;
+                        if (q.key_points && q.key_points.length) {
+                            html += `<div class="focus-title">Assessment Focus</div><ul class="focus-list">`;
+                            q.key_points.forEach(kp => { html += `<li>${kp}</li>`; });
+                            html += `</ul>`;
+                        }
+                        html += `</div>`;
+                    });
+                }
+                html += `</body></html>`;
+
+                const win = window.open('', '_blank');
+                win.document.write(html);
+                win.document.close();
+                win.focus();
+                setTimeout(() => { win.print(); }, 400);
+            },
+
+            copyEmail(key) {
+                const drafts = this.analysis.email_drafts;
+                const text = drafts ? drafts[key] : null;
+                if (!text) { this.showToast('Email draft not available.'); return; }
+                navigator.clipboard.writeText(text).then(() => {
+                    this.copiedKey = key;
+                    this.showToast('Copied to clipboard!');
+                    setTimeout(() => this.copiedKey = null, 3000);
+                }).catch(() => this.showToast('Could not copy.'));
+            },
+
+            screeningAdded: false,
+
+            showToast(msg, ms = 3000) {
+                this.toast = msg;
+                clearTimeout(this._toastTimer);
+                this._toastTimer = setTimeout(() => this.toast = null, ms);
+            },
+
+            async addToScreening() {
+                if (this.screeningAdded || this.pipelineUrl) return;
+                try {
+                    const csrf = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+                    const res = await fetch(`/api/v1/jobs/${this.analysis.job_id}/pipeline/applications/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                        body: JSON.stringify({
+                            candidate_id: this.analysis.candidate_id,
+                            analysis_id: this.analysisId,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.screeningAdded = true;
+                        const appId = data.data?.id;
+                        if (appId) {
+                            this.pipelineAppId = appId;
+                            this.pipelineUrl = `/jobs/${this.analysis.job_id}/pipeline?app=${appId}`;
+                        }
+                        this.showToast(data.created ? 'Added to Screening pipeline!' : 'Already in pipeline.');
+                    } else {
+                        this.showToast(data.error || 'Failed to add to pipeline');
+                    }
+                } catch (e) { console.error(e); this.showToast('Failed to add to pipeline'); }
+            },
+
+            // ------- Candidate Profile Tab -------
+            async fetchCandidateProfile() {
+                if (this.profileLoaded || !this.analysis.candidate_id) return;
+                try {
+                    const res = await fetch(`/api/v1/candidates/${this.analysis.candidate_id}`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.candidateProfile = json.data;
+                    }
+                } catch (e) { console.error('Failed to fetch candidate profile', e); }
+                this.profileLoaded = true;
+            },
+
+            // ------- Timeline Tab -------
+            async fetchTimeline() {
+                if (this.timelineLoaded) return;
+                if (!this.pipelineAppId) {
+                    // Try to find it
+                    await this.checkPipelineStatus();
+                }
+                if (!this.pipelineAppId) {
+                    this.timelineLoaded = true;
+                    return;
+                }
+                try {
+                    const res = await fetch(`/api/v1/pipeline/applications/${this.pipelineAppId}/`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.timelineApp = json.data;
+                    }
+                } catch (e) { console.error('Failed to fetch timeline', e); }
+                this.timelineLoaded = true;
+            },
+
+            async submitTimelineComment() {
+                if (!this.timelineComment.trim() || this.submittingComment || !this.pipelineAppId) return;
+                this.submittingComment = true;
+                try {
+                    const csrf = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+                    const res = await fetch(`/api/v1/pipeline/applications/${this.pipelineAppId}/comments/`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                        body: JSON.stringify({ notes: this.timelineComment.trim() }),
+                    });
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        // Append the new comment to the timeline
+                        if (this.timelineApp && this.timelineApp.timeline) {
+                            this.timelineApp.timeline.push(json.data);
+                        }
+                        this.timelineComment = '';
+                        this.showToast('Comment added!');
+                    } else {
+                        this.showToast(json.error || 'Failed to add comment');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    this.showToast('Error posting comment');
+                } finally {
+                    this.submittingComment = false;
+                }
+            },
+
+            timeAgo(dateStr) {
+                if (!dateStr) return '';
+                const diff = Date.now() - new Date(dateStr).getTime();
+                const mins = Math.floor(diff / 60000);
+                if (mins < 1) return 'just now';
+                if (mins < 60) return mins + 'm ago';
+                const hrs = Math.floor(mins / 60);
+                if (hrs < 24) return hrs + 'h ago';
+                const days = Math.floor(hrs / 24);
+                if (days < 30) return days + 'd ago';
+                return Math.floor(days / 30) + 'mo ago';
+            }
+        };
+    }
+</script>
+{% endblock %}

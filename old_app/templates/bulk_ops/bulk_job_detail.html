@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Import Detail{% endblock %}
+
+{% block content %}
+<div x-data="bulkJobDetail()" x-init="init()">
+    <!-- Back Button + Header -->
+    <div class="mb-6">
+        <a href="/import"
+            class="inline-flex items-center text-sm text-gray-500 hover:text-primary transition-colors mb-3">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Import
+        </a>
+        <h1 class="text-2xl font-bold text-gray-900" x-text="job.job_code + ': ' + formatType(job.type)"></h1>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left: Task Summary Card -->
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">Task Summary</h2>
+
+                <div class="space-y-3">
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-500">Task ID</span>
+                        <span class="text-sm font-semibold text-primary" x-text="job.job_code"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-500">Type</span>
+                        <span class="text-sm font-medium text-gray-700" x-text="formatType(job.type)"></span>
+                    </div>
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm text-gray-500 flex-shrink-0">Context</span>
+                        <span class="text-sm text-gray-700 text-right ml-3" x-text="job.context"></span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-500">Status</span>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold"
+                            :class="statusClass(job.status)" x-text="formatStatus(job.status)"></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-sm text-gray-500">Started At</span>
+                        <span class="text-sm text-gray-700" x-text="formatDate(job.started_at)"></span>
+                    </div>
+                    <div x-show="job.completed_at" class="flex justify-between">
+                        <span class="text-sm text-gray-500">Completed At</span>
+                        <span class="text-sm text-gray-700" x-text="formatDate(job.completed_at)"></span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="mt-5 pt-4 border-t border-gray-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-gray-500">Progress</span>
+                        <span class="text-sm font-bold text-primary" x-text="job.progress + '%'"></span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div class="h-3 rounded-full transition-all duration-500"
+                            :class="job.failed_items > 0 && job.status !== 'in_progress' ? 'bg-gradient-to-r from-red-400 to-red-500' : 'bg-gradient-to-r from-indigo-500 to-primary'"
+                            :style="'width: ' + job.progress + '%'"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2"
+                        x-text="job.processed_items + ' of ' + job.total_items + ' items processed'"></p>
+                </div>
+
+                <!-- Retry Button -->
+                <div x-show="job.failed_items > 0 && job.status !== 'in_progress'" class="mt-4">
+                    <button @click="retryFailed()"
+                        class="w-full px-4 py-2 bg-orange-50 text-orange-600 text-sm font-medium rounded-lg border border-orange-200 hover:bg-orange-100 transition-colors">
+                        <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Retry <span x-text="job.failed_items"></span> Failed Item(s)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Process Details & Logs -->
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Process Details & Logs</h2>
+                </div>
+                <div class="overflow-x-auto" style="max-height: 70vh; overflow-y: auto;">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Item Name</th>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Status</th>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Message</th>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <template x-if="items.length === 0 && !loading">
+                                <tr>
+                                    <td colspan="4" class="px-6 py-8 text-center text-gray-400 text-sm">No items yet.
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-for="item in items" :key="item.id">
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-6 py-3 whitespace-nowrap">
+                                        <div class="flex items-center space-x-2">
+                                            <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <span class="text-sm font-medium text-gray-700 block truncate"
+                                                style="max-width: 150px;" x-text="item.file_name"
+                                                :title="item.file_name"></span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-3 whitespace-nowrap">
+                                        <span
+                                            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                                            :class="itemStatusClass(item.status)"
+                                            x-text="itemStatusLabel(item.status)"></span>
+                                    </td>
+                                    <td class="px-6 py-3">
+                                        <span class="text-sm text-gray-600" x-text="item.message || '—'"></span>
+                                    </td>
+                                    <td class="px-6 py-3 whitespace-nowrap text-sm text-gray-500"
+                                        x-text="formatTime(item.processed_at)"></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div x-show="toast.show" x-cloak x-transition class="fixed top-6 right-6 z-50 max-w-sm"
+        style="top:20px; display: none;">
+        <div class="rounded-xl shadow-lg p-4 flex items-start space-x-3"
+            :class="toast.type === 'success' ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200'">
+            <p class="text-sm" :class="toast.type === 'success' ? 'text-emerald-800' : 'text-red-800'"
+                x-text="toast.message"></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function bulkJobDetail() {
+        return {
+            jobId: '{{ bulk_job_id }}',
+            job: { job_code: '', type: '', context: '', status: '', total_items: 0, processed_items: 0, failed_items: 0, progress: 0 },
+            items: [],
+            loading: true,
+            pollInterval: null,
+            toast: { show: false, message: '', type: 'success' },
+
+            async init() {
+                await this.loadDetail();
+                this.startPolling();
+            },
+
+            async loadDetail() {
+                try {
+                    const res = await fetch(`/api/v1/bulk-jobs/${this.jobId}`);
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.job = data.data;
+                        this.items = data.data.items || [];
+                    }
+                } catch (e) {
+                    console.error('Failed to load detail:', e);
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            startPolling() {
+                this.pollInterval = setInterval(async () => {
+                    if (this.job.status === 'queued' || this.job.status === 'in_progress') {
+                        await this.loadDetail();
+                    }
+                }, 3000);
+            },
+
+            async retryFailed() {
+                try {
+                    const res = await fetch(`/api/v1/bulk-jobs/${this.jobId}/retry`, { method: 'POST' });
+                    const data = await res.json();
+                    if (res.ok) {
+                        this.showToast(data.message || 'Retrying...', 'success');
+                        await this.loadDetail();
+                    } else {
+                        this.showToast(data.error || 'Retry failed', 'error');
+                    }
+                } catch (e) {
+                    this.showToast('Network error', 'error');
+                }
+            },
+
+            // Formatters
+            formatType(type) {
+                const map = {
+                    'candidate_creation': 'Candidate Import',
+                    'jd_analysis': 'Bulk Analysis',
+                    'single_analysis': 'Analysis',
+                    'upload_and_analyze': 'Upload & Analyze'
+                };
+                return map[type] || type;
+            },
+
+            formatStatus(status) {
+                const map = {
+                    'queued': 'Queued',
+                    'in_progress': 'In Progress',
+                    'completed': 'Completed',
+                    'completed_with_errors': 'Partial',
+                    'failed': 'Failed'
+                };
+                return map[status] || status;
+            },
+
+            statusClass(status) {
+                const map = {
+                    'queued': 'bg-gray-100 text-gray-700',
+                    'in_progress': 'bg-blue-100 text-blue-700',
+                    'completed': 'bg-emerald-100 text-emerald-700',
+                    'completed_with_errors': 'bg-amber-100 text-amber-700',
+                    'failed': 'bg-red-100 text-red-700'
+                };
+                return map[status] || 'bg-gray-100 text-gray-700';
+            },
+
+            itemStatusClass(status) {
+                const map = {
+                    'queued': 'bg-gray-100 text-gray-600',
+                    'processing': 'bg-blue-100 text-blue-700',
+                    'success': 'bg-emerald-100 text-emerald-700',
+                    'failed': 'bg-red-100 text-red-700',
+                    'skipped': 'bg-amber-100 text-amber-700',
+                };
+                return map[status] || 'bg-gray-100 text-gray-600';
+            },
+
+            itemStatusLabel(status) {
+                const map = {
+                    'queued': 'Queued',
+                    'processing': 'Processing',
+                    'success': 'Success',
+                    'failed': 'Failed',
+                    'skipped': 'Duplicate – Skipped',
+                };
+                return map[status] || status;
+            },
+
+            formatDate(iso) {
+                if (!iso) return '—';
+                return new Date(iso).toLocaleString(undefined, {
+                    year: 'numeric', month: 'short', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            },
+
+            formatTime(iso) {
+                if (!iso) return '—';
+                return new Date(iso).toLocaleTimeString(undefined, {
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+            },
+
+            showToast(message, type = 'success') {
+                this.toast = { show: true, message, type };
+                setTimeout(() => { this.toast.show = false; }, 4000);
+            }
+        };
+    }
+</script>
+{% endblock %}

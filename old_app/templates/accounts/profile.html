@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div x-data="profilePage()" x-init="init()" class="max-w-2xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-gray-900">My Profile</h1>
+        <span
+            class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider
+            {% if user.role == 'admin' %}bg-indigo-100 text-indigo-700{% elif user.role == 'hr' %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+            {{ user.get_role_display }}
+        </span>
+    </div>
+
+    <!-- Profile Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Personal Information</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">First Name</label>
+                <input type="text" x-model="form.first_name"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Last Name</label>
+                <input type="text" x-model="form.last_name"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-sm font-medium text-gray-500 mb-1">Email</label>
+                <input type="email" x-model="form.email"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+        </div>
+        <div class="mt-5 flex justify-end">
+            <button @click="saveProfile()" :disabled="saving"
+                class="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-primary hover:bg-indigo-700 disabled:opacity-50 transition-colors">
+                <span x-show="!saving">Save Changes</span>
+                <span x-show="saving">Saving…</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Change Password</h2>
+        <div class="space-y-4 max-w-sm">
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">Current Password</label>
+                <input type="password" x-model="pw.current"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-1">New Password</label>
+                <input type="password" x-model="pw.new_password"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+        </div>
+        <div class="mt-5 flex justify-end">
+            <button @click="changePassword()" :disabled="changingPw"
+                class="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-gray-800 hover:bg-gray-900 disabled:opacity-50 transition-colors">
+                <span x-show="!changingPw">Update Password</span>
+                <span x-show="changingPw">Updating…</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div x-show="toast" x-transition
+        class="fixed top-6 right-6 bg-white border border-gray-200 rounded-xl shadow-lg px-5 py-3 text-sm font-medium text-gray-800 z-50"
+        style="top:20px" x-text="toast"></div>
+</div>
+
+<script>
+    function profilePage() {
+        return {
+            form: { first_name: '', last_name: '', email: '' },
+            pw: { current: '', new_password: '' },
+            saving: false,
+            changingPw: false,
+            toast: null,
+
+            async init() {
+                const res = await fetch('/api/v1/profile/');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    this.form = {
+                        first_name: data.data.first_name,
+                        last_name: data.data.last_name,
+                        email: data.data.email,
+                    };
+                }
+            },
+
+            async saveProfile() {
+                this.saving = true;
+                try {
+                    const res = await fetch('/api/v1/profile/', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.form),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.showToast('Profile updated!');
+                    } else {
+                        this.showToast(data.error || 'Failed to update');
+                    }
+                } catch (e) { this.showToast('Error updating profile'); }
+                finally { this.saving = false; }
+            },
+
+            async changePassword() {
+                this.changingPw = true;
+                try {
+                    const res = await fetch('/api/v1/profile/password/', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            current_password: this.pw.current,
+                            new_password: this.pw.new_password,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.pw = { current: '', new_password: '' };
+                        this.showToast('Password changed!');
+                    } else {
+                        this.showToast(data.error || 'Failed');
+                    }
+                } catch (e) { this.showToast('Error changing password'); }
+                finally { this.changingPw = false; }
+            },
+
+            showToast(msg) {
+                this.toast = msg;
+                setTimeout(() => this.toast = null, 3000);
+            },
+        };
+    }
+</script>
+{% endblock %}

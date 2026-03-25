@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Workforce Intelligence{% endblock %}
+
+{% block content %}
+<div class="h-[80vh] flex items-center justify-center">
+  <div class="card p-8 w-full max-w-md">
+    <div class="text-center mb-8">
+      <span class="text-gold text-2xl mb-2 block">◆</span>
+      <h1 class="font-display text-2xl font-semibold text-ink">Sign in to your account</h1>
+      <p class="text-sm text-slate mt-1">Workforce Intelligence Platform</p>
+    </div>
+
+    {% if error %}
+      <div class="bg-red-50 text-red-700 p-3 rounded-lg text-sm mb-6 border border-red-200">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:login' %}">
+      {% csrf_token %}
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate mb-1">Email</label>
+          <input type="email" name="email" required class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate mb-1">Password</label>
+          <input type="password" name="password" required class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+        </div>
+        <button type="submit" class="w-full btn-primary justify-center text-sm py-2.5 mt-2">Sign In</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

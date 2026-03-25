@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Open Roles — Workforce Intelligence{% endblock %}
+{% block nav_roles %}active{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+  <div>
+    <h1 class="font-display text-3xl font-semibold text-ink">Open Roles</h1>
+    <p class="text-sm text-slate mt-1">Select a role to find matched internal candidates.</p>
+  </div>
+  <a href="{% url 'workforce:requirement_create' %}" class="btn-primary">
+    + Create Role
+  </a>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  {% for req in requirements %}
+    <a href="{% url 'workforce:requirement_detail' req.pk %}" class="block card p-6 hover:-translate-y-1 transition-transform duration-200 hover:shadow-md cursor-pointer group">
+      <div class="flex justify-between items-start mb-4">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          {{ req.get_status_display }}
+        </span>
+        <span class="text-xs text-muted">{% if req.department %}📁 {{ req.department }}{% endif %}</span>
+      </div>
+      <h2 class="font-display text-xl font-semibold text-ink group-hover:text-gold transition-colors">{{ req.title }}</h2>
+      <p class="text-sm text-slate mt-2 line-clamp-2">{{ req.jd_text|truncatewords:20 }}</p>
+      <div class="mt-5 text-sm font-medium text-ink flex items-center gap-1 group-hover:gap-2 transition-all">
+        Find Candidates <span class="text-gold">→</span>
+      </div>
+    </a>
+  {% empty %}
+    <div class="col-span-full card p-12 text-center text-muted">
+      No open roles available. Create one to begin.
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

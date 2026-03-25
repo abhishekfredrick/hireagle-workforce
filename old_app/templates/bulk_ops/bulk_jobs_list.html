@@ -1,0 +1,595 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+
+{% block content %}
+<div x-data="bulkJobsApp()" x-init="init()">
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Import</h1>
+            <p class="text-sm text-gray-500 mt-1">Bulk upload resumes and run batch analyses</p>
+        </div>
+        <div class="flex space-x-3">
+            <button @click="showUploadModal = true"
+                class="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                Upload Resumes
+            </button>
+            <button @click="openAnalyzeModal()"
+                class="inline-flex items-center px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition-colors shadow-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+                Bulk Analyze
+            </button>
+        </div>
+    </div>
+
+    <!-- Tasks Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto" style="max-height: 75vh; overflow-y: auto;">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Task
+                            ID
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Type
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Context
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Progress</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Status
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Started
+                            At</th>
+                        <th class="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                            Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="loading && jobs.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-4">
+                                <div class="space-y-5">
+                                    <template x-for="i in 3" :key="i">
+                                        <div class="flex items-center space-x-6">
+                                            <div class="skeleton h-4 w-20">&nbsp;</div>
+                                            <div class="skeleton h-5 w-24 rounded-full">&nbsp;</div>
+                                            <div class="skeleton h-4 w-36">&nbsp;</div>
+                                            <div class="flex-1">
+                                                <div class="skeleton h-2 w-full rounded-full">&nbsp;</div>
+                                            </div>
+                                            <div class="skeleton h-5 w-20 rounded-full">&nbsp;</div>
+                                            <div class="skeleton h-4 w-28">&nbsp;</div>
+                                            <div class="skeleton h-4 w-8">&nbsp;</div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                    <template x-if="!loading && jobs.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-400">
+                                <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                                </svg>
+                                No import tasks yet. Upload resumes or run a bulk analysis to get started.
+                            </td>
+                        </tr>
+                    </template>
+                    <template x-for="job in jobs" :key="job.id">
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-semibold text-primary" x-text="job.job_code"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                                    :class="job.type === 'candidate_creation' ? 'bg-blue-100 text-blue-800' : (job.type === 'jd_analysis' ? 'bg-purple-100 text-purple-800' : (job.type === 'upload_and_analyze' ? 'bg-teal-100 text-teal-800' : 'bg-gray-100 text-gray-800'))"
+                                    x-text="formatType(job.type)"></span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-gray-700" x-text="job.context"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap" style="min-width: 180px;">
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex-1">
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="h-2 rounded-full transition-all duration-500"
+                                                :class="job.failed_items > 0 && job.status !== 'in_progress' ? 'bg-red-500' : 'bg-primary'"
+                                                :style="'width: ' + job.progress + '%'"></div>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs text-gray-500 whitespace-nowrap"
+                                        x-text="job.processed_items + '/' + job.total_items + ' processed'"></span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold"
+                                    :class="statusClass(job.status)" x-text="formatStatus(job.status)"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
+                                x-text="formatDate(job.started_at)"></td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                                <div class="flex items-center justify-center space-x-2">
+                                    <a :href="'/import/' + job.id"
+                                        class="text-gray-400 hover:text-primary transition-colors" title="View Details">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </a>
+                                    <button x-show="job.failed_items > 0 && job.status !== 'in_progress'"
+                                        @click="retryJob(job.id)"
+                                        class="text-gray-400 hover:text-orange-500 transition-colors"
+                                        title="Retry Failed">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Upload Modal -->
+        <div x-show="showUploadModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+            <div class="flex items-center justify-center min-h-screen px-4">
+                <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="closeUploadModal()">
+                </div>
+                <div class="relative bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 z-10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900">Upload Resumes</h3>
+                        <button @click="closeUploadModal()" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Info Banner -->
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 mb-4">
+                        <p class="text-xs text-indigo-700 font-medium">Upload up to 100 files (or 1 ZIP) — Max 1MB each — PDF, DOC, DOCX only</p>
+                    </div>
+
+                    <!-- Drop Zone -->
+                    <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary hover:bg-indigo-50/30 transition-all cursor-pointer"
+                        @dragover.prevent="isDragging = true" @dragleave="isDragging = false"
+                        @drop.prevent="handleDrop($event)" :class="isDragging ? 'border-primary bg-indigo-50/30' : ''"
+                        @click="$refs.fileInput.click()">
+                        <svg class="w-10 h-10 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-sm text-gray-600">Drag and drop files here, or <span
+                                class="text-primary font-medium">browse</span></p>
+                        <input type="file" x-ref="fileInput" @change="handleFileSelect($event)" multiple
+                            accept=".pdf,.doc,.docx,.zip" class="hidden">
+                    </div>
+
+                    <!-- File List -->
+                    <div x-show="selectedFiles.length > 0" class="mt-4 max-h-48 overflow-y-auto space-y-2">
+                        <template x-for="(file, index) in selectedFiles" :key="index">
+                            <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                                <div class="flex items-center space-x-2 min-w-0">
+                                    <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    <span class="text-sm text-gray-700 truncate" x-text="file.name"></span>
+                                    <span class="text-xs text-gray-400 flex-shrink-0"
+                                        x-text="(file.size / 1024 / 1024).toFixed(2) + ' MB'"></span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span x-show="file._error" class="text-xs text-red-500" x-text="file._error"></span>
+                                    <button @click="removeFile(index)" class="text-gray-400 hover:text-red-500">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Validation Error -->
+                    <p x-show="uploadError" class="text-sm text-red-600 mt-3" x-text="uploadError"></p>
+
+                    <!-- Upload Button -->
+                    <div class="mt-5 flex justify-end space-x-3">
+                        <button @click="closeUploadModal()"
+                            class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                        <button @click="submitUpload()"
+                            :disabled="selectedFiles.length === 0 || uploading || hasValidationErrors()"
+                            class="px-5 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            <span x-show="!uploading" x-text="'Upload ' + selectedFiles.length + ' file(s)'"></span>
+                            <span x-show="uploading" class="flex items-center">
+                                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                        stroke-width="4" />
+                                    <path class="opacity-75" fill="currentColor"
+                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                                Uploading...
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analyze Modal -->
+        <div x-show="showAnalyzeModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+            <div class="flex items-center justify-center min-h-screen px-4">
+                <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+                    @click="showAnalyzeModal = false">
+                </div>
+                <div class="relative bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 z-10">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900">Bulk Analyze</h3>
+                        <button @click="showAnalyzeModal = false" class="text-gray-400 hover:text-gray-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Job Selector -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Select Job / Requirement</label>
+                        <select x-model="selectedJobId" @change="loadCandidates()"
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+                            <option value="">Choose a job...</option>
+                            <template x-for="j in availableJobs" :key="j.id">
+                                <option :value="j.id" x-text="j.title"></option>
+                            </template>
+                        </select>
+                    </div>
+
+                    <!-- Candidate Multi-select -->
+                    <div class="mb-4" x-show="selectedJobId">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Select Candidates (<span
+                                x-text="selectedCandidateIds.length"></span> selected)</label>
+                        <div class="border border-gray-300 rounded-lg max-h-48 overflow-y-auto">
+                            <template x-if="candidatesLoading">
+                                <p class="text-sm text-gray-400 p-3">Loading candidates...</p>
+                            </template>
+                            <template x-for="c in availableCandidates" :key="c.id">
+                                <label
+                                    class="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0">
+                                    <input type="checkbox" :value="c.id" x-model="selectedCandidateIds"
+                                        class="rounded border-gray-300 text-primary focus:ring-primary mr-3">
+                                    <span class="text-sm text-gray-700" x-text="c.name"></span>
+                                    <span class="text-xs text-gray-400 ml-auto" x-text="c.email || ''"></span>
+                                </label>
+                            </template>
+                            <template x-if="!candidatesLoading && availableCandidates.length === 0">
+                                <p class="text-sm text-gray-400 p-3">No candidates available.</p>
+                            </template>
+                        </div>
+                    </div>
+
+                    <p x-show="analyzeError" class="text-sm text-red-600 mt-2" x-text="analyzeError"></p>
+
+                    <div class="mt-5 flex justify-end space-x-3">
+                        <button @click="showAnalyzeModal = false"
+                            class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                        <button @click="submitAnalyze()"
+                            :disabled="!selectedJobId || selectedCandidateIds.length === 0 || analyzing"
+                            class="px-5 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            <span x-show="!analyzing"
+                                x-text="'Analyze ' + selectedCandidateIds.length + ' candidate(s)'"></span>
+                            <span x-show="analyzing" class="flex items-center">
+                                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                        stroke-width="4" />
+                                    <path class="opacity-75" fill="currentColor"
+                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                                Starting...
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div x-show="toast.show" x-cloak x-transition:enter="transform ease-out duration-300 transition"
+            x-transition:enter-start="translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100"
+            x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0" class="fixed top-6 right-6 z-50 max-w-sm"
+            style="top:20px; display: none;">
+            <div class="rounded-xl shadow-lg p-4 flex items-start space-x-3"
+                :class="toast.type === 'success' ? 'bg-emerald-50 border border-emerald-200' : 'bg-red-50 border border-red-200'">
+                <svg x-show="toast.type === 'success'" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                <svg x-show="toast.type === 'error'" class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none"
+                    stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <p class="text-sm" :class="toast.type === 'success' ? 'text-emerald-800' : 'text-red-800'"
+                    x-text="toast.message"></p>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block scripts %}
+    <script>
+        function bulkJobsApp() {
+            return {
+                jobs: [],
+                loading: true,
+
+                // Upload modal
+                showUploadModal: false,
+                selectedFiles: [],
+                isDragging: false,
+                uploading: false,
+                uploadError: '',
+
+                // Analyze modal
+                showAnalyzeModal: false,
+                availableJobs: [],
+                availableCandidates: [],
+                selectedJobId: '',
+                selectedCandidateIds: [],
+                analyzing: false,
+                analyzeError: '',
+                candidatesLoading: false,
+
+                // Toast
+                toast: { show: false, message: '', type: 'success' },
+
+                async init() {
+                    await this.loadJobs();
+                },
+
+                async loadJobs() {
+                    try {
+                        const res = await fetch('/api/v1/bulk-jobs');
+                        const data = await res.json();
+                        if (data.status === 'success') {
+                            this.jobs = data.data;
+                        }
+                    } catch (e) {
+                        console.error('Failed to load jobs:', e);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+
+                // File handling
+                handleFileSelect(event) {
+                    this.addFiles(Array.from(event.target.files));
+                    event.target.value = '';
+                },
+
+                handleDrop(event) {
+                    this.isDragging = false;
+                    this.addFiles(Array.from(event.dataTransfer.files));
+                },
+
+                addFiles(files) {
+                    this.uploadError = '';
+                    const maxSize = 1 * 1024 * 1024;   // 1MB — matches backend BULK_MAX_FILE_SIZE_MB
+                    const allowed = ['pdf', 'doc', 'docx', 'zip'];
+
+                    for (const file of files) {
+                        if (this.selectedFiles.length >= 10) {
+                            this.uploadError = 'Maximum 10 files allowed.';
+                            break;
+                        }
+                        const ext = file.name.split('.').pop().toLowerCase();
+                        if (!allowed.includes(ext)) {
+                            file._error = 'Invalid format';
+                        } else if (ext !== 'zip' && file.size > maxSize) {
+                            file._error = 'Exceeds 1MB';
+                        }
+                        this.selectedFiles.push(file);
+                    }
+                },
+
+                removeFile(index) {
+                    this.selectedFiles.splice(index, 1);
+                    this.uploadError = '';
+                },
+
+                hasValidationErrors() {
+                    return this.selectedFiles.some(f => f._error);
+                },
+
+                closeUploadModal() {
+                    this.showUploadModal = false;
+                    this.selectedFiles = [];
+                    this.uploadError = '';
+                },
+
+                async submitUpload() {
+                    if (this.hasValidationErrors()) return;
+                    this.uploading = true;
+                    this.uploadError = '';
+
+                    const formData = new FormData();
+                    for (const file of this.selectedFiles) {
+                        formData.append('files', file);
+                    }
+
+                    try {
+                        const res = await fetch('/api/v1/bulk-jobs/candidates', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.status === 'success') {
+                            this.closeUploadModal();
+                            this.showToast(data.data.message, 'success');
+                            await this.loadJobs();
+                        } else {
+                            this.uploadError = data.error || 'Upload failed';
+                        }
+                    } catch (e) {
+                        this.uploadError = 'Network error. Please try again.';
+                    } finally {
+                        this.uploading = false;
+                    }
+                },
+
+                // Analyze modal
+                async openAnalyzeModal() {
+                    this.showAnalyzeModal = true;
+                    this.selectedJobId = '';
+                    this.selectedCandidateIds = [];
+                    this.analyzeError = '';
+                    // Load available jobs
+                    try {
+                        const res = await fetch('/api/v1/jobs');
+                        const data = await res.json();
+                        this.availableJobs = (data.data || []).map(j => ({ id: j.id, title: j.title }));
+                    } catch (e) {
+                        console.error('Failed to load jobs:', e);
+                    }
+                },
+
+                async loadCandidates() {
+                    this.selectedCandidateIds = [];
+                    if (!this.selectedJobId) {
+                        this.availableCandidates = [];
+                        return;
+                    }
+                    this.candidatesLoading = true;
+                    try {
+                        const res = await fetch('/api/v1/candidates');
+                        const data = await res.json();
+                        this.availableCandidates = (data.data || []).map(c => ({
+                            id: c.id,
+                            name: `${c.first_name || ''} ${c.last_name || ''}`.trim() || 'Unknown',
+                            email: c.email
+                        }));
+                    } catch (e) {
+                        console.error('Failed to load candidates:', e);
+                    } finally {
+                        this.candidatesLoading = false;
+                    }
+                },
+
+                async submitAnalyze() {
+                    this.analyzing = true;
+                    this.analyzeError = '';
+
+                    try {
+                        const res = await fetch('/api/v1/bulk-jobs/analyses', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                job_id: this.selectedJobId,
+                                candidate_ids: this.selectedCandidateIds
+                            })
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.status === 'success') {
+                            this.showAnalyzeModal = false;
+                            this.showToast(data.data.message, 'success');
+                            await this.loadJobs();
+                        } else {
+                            this.analyzeError = data.error || 'Failed to start analysis';
+                        }
+                    } catch (e) {
+                        this.analyzeError = 'Network error. Please try again.';
+                    } finally {
+                        this.analyzing = false;
+                    }
+                },
+
+                async retryJob(jobId) {
+                    try {
+                        const res = await fetch(`/api/v1/bulk-jobs/${jobId}/retry`, { method: 'POST' });
+                        const data = await res.json();
+                        if (res.ok) {
+                            this.showToast(data.message || 'Retrying failed items...', 'success');
+                            await this.loadJobs();
+                        } else {
+                            this.showToast(data.error || 'Retry failed', 'error');
+                        }
+                    } catch (e) {
+                        this.showToast('Network error', 'error');
+                    }
+                },
+
+                // Helpers
+                formatType(type) {
+                    const map = {
+                        'candidate_creation': 'Candidate Import',
+                        'jd_analysis': 'Bulk Analysis',
+                        'single_analysis': 'Analysis',
+                        'upload_and_analyze': 'Upload & Analyze'
+                    };
+                    return map[type] || type;
+                },
+
+                formatStatus(status) {
+                    const map = {
+                        'queued': 'Queued',
+                        'in_progress': 'In Progress',
+                        'completed': 'Completed',
+                        'completed_with_errors': 'Partial',
+                        'failed': 'Failed'
+                    };
+                    return map[status] || status;
+                },
+
+                statusClass(status) {
+                    const map = {
+                        'queued': 'bg-gray-100 text-gray-700',
+                        'in_progress': 'bg-blue-100 text-blue-700',
+                        'completed': 'bg-emerald-100 text-emerald-700',
+                        'completed_with_errors': 'bg-amber-100 text-amber-700',
+                        'failed': 'bg-red-100 text-red-700'
+                    };
+                    return map[status] || 'bg-gray-100 text-gray-700';
+                },
+
+                formatDate(iso) {
+                    if (!iso) return '—';
+                    return new Date(iso).toLocaleString(undefined, {
+                        year: 'numeric', month: 'short', day: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                    });
+                },
+
+                showToast(message, type = 'success') {
+                    this.toast = { show: true, message, type };
+                    setTimeout(() => { this.toast.show = false; }, 5000);
+                }
+            };
+        }
+    </script>
+    {% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Job #{{ job.pk|slice:":8" }} — Batch Detail{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+  <!-- Breadcrumb -->
+  <div class="flex items-center gap-2 text-sm text-muted mb-4">
+    <a href="{% url 'engine:bulk_job_list' %}" class="hover:text-ink">Background Jobs</a>
+    <span>/</span>
+    <span class="text-ink font-medium font-mono">{{ job.pk|slice:":8" }}…</span>
+  </div>
+
+  <!-- Header -->
+  <div class="card p-6 mb-6">
+    <div class="flex flex-col md:flex-row gap-4 items-start justify-between">
+      <div>
+        <p class="text-xs font-medium text-gold uppercase tracking-wider mb-1">{{ job.get_operation_display }}</p>
+        <h1 class="font-display text-2xl font-semibold text-ink mb-2">
+          {% if job.requirement %}{{ job.requirement.title }}{% else %}Batch Analysis{% endif %}
+        </h1>
+        <div class="flex flex-wrap gap-4 text-sm text-slate">
+          <span>Started: {{ job.created_at|date:"M d, Y H:i" }}</span>
+          {% if job.completed_at %}<span>Completed: {{ job.completed_at|date:"M d, Y H:i" }}</span>{% endif %}
+          {% if job.requested_by %}<span>By: {{ job.requested_by.get_full_name|default:job.requested_by.username }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="text-right flex-shrink-0">
+        <span class="inline-block text-sm px-4 py-2 rounded-lg font-medium
+          {% if job.status == 'done' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+          {% elif job.status == 'running' %}bg-amber-50 text-amber-700 border border-amber-200
+          {% elif job.status == 'failed' %}bg-red-50 text-red-700 border border-red-200
+          {% else %}bg-slate-100 text-slate border border-black/8{% endif %}">
+          {{ job.get_status_display }}
+        </span>
+        <p class="text-sm text-slate mt-2">{{ job.done_items }}/{{ job.total_items }} complete · {{ job.failed_items }} failed</p>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="mt-4">
+      <div class="w-full bg-black/8 rounded-full h-2 overflow-hidden">
+        <div class="h-2 rounded-full transition-all
+          {% if job.status == 'done' %}bg-emerald-500
+          {% elif job.status == 'failed' %}bg-red-400
+          {% else %}bg-gold{% endif %}"
+          style="width: {{ job.progress_pct }}%"></div>
+      </div>
+    </div>
+
+    {% if job.error_summary %}
+    <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">⚠️ {{ job.error_summary }}</div>
+    {% endif %}
+  </div>
+
+  <!-- Item Table -->
+  <div class="card overflow-hidden">
+    <div class="p-5 border-b border-black/5">
+      <h3 class="font-semibold text-ink text-sm">Individual Task Log</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50/60 text-xs text-slate uppercase tracking-wider border-b border-black/5">
+          <tr>
+            <th class="px-5 py-3 text-left">Candidate</th>
+            <th class="px-4 py-3 text-center">Status</th>
+            <th class="px-4 py-3 text-center">Score</th>
+            <th class="px-4 py-3 text-left">Started</th>
+            <th class="px-4 py-3 text-left">Finished</th>
+            <th class="px-4 py-3 text-left">Error</th>
+            <th class="px-4 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/4">
+          {% for item in job.items.all %}
+          <tr class="hover:bg-black/2 transition-colors">
+            <td class="px-5 py-4">
+              {% if item.employee %}
+              <p class="font-medium text-ink">{{ item.employee.full_name }}</p>
+              <p class="text-xs text-slate">{{ item.employee.current_title|default:"" }}</p>
+              {% else %}
+              <span class="text-muted text-xs">Unknown</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-4 text-center">
+              <span class="text-xs px-2 py-1 rounded-full
+                {% if item.status == 'done' %}bg-emerald-50 text-emerald-700
+                {% elif item.status == 'running' %}bg-amber-50 text-amber-700
+                {% elif item.status == 'failed' %}bg-red-50 text-red-700
+                {% else %}bg-slate-100 text-slate{% endif %}">
+                {{ item.get_status_display }}
+              </span>
+            </td>
+            <td class="px-4 py-4 text-center font-bold">
+              {% if item.analysis %}{{ item.analysis.overall_score|default:"—" }}%{% else %}—{% endif %}
+            </td>
+            <td class="px-4 py-4 text-xs text-slate">{% if item.started_at %}{{ item.started_at|date:"H:i:s" }}{% else %}—{% endif %}</td>
+            <td class="px-4 py-4 text-xs text-slate">{% if item.finished_at %}{{ item.finished_at|date:"H:i:s" }}{% else %}—{% endif %}</td>
+            <td class="px-4 py-4 text-xs text-red-600 max-w-xs truncate">{{ item.error_msg|default:"" }}</td>
+            <td class="px-4 py-4 text-right">
+              {% if item.analysis %}
+              <a href="{% url 'engine:analysis_detail' item.analysis.pk %}" class="text-xs text-gold hover:underline">View →</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="px-5 py-6 text-center text-muted text-sm">No items found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

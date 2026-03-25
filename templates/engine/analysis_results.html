@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Analysis Results — {{ requirement.title }}{% endblock %}
+{% block nav_roles %}active{% endblock %}
+
+{% block content %}
+
+<!-- ── Sub-header ─────────────────────────────────────── -->
+<div class="mb-6">
+  <a href="{% url 'workforce:find_candidates' requirement.pk %}" class="text-sm text-muted hover:text-ink flex items-center gap-1 mb-2">
+    ← Re-run Candidate Search
+  </a>
+  <div class="card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <p class="text-xs font-medium text-gold uppercase tracking-wider mb-1">AI Match Results</p>
+      <h1 class="font-display text-2xl font-semibold text-ink">{{ requirement.title }}</h1>
+      <div class="flex flex-wrap gap-4 mt-2 text-sm text-slate">
+        {% if requirement.department %}<span>📁 {{ requirement.department }}</span>{% endif %}
+        {% if requirement.location %}<span>📍 {{ requirement.location }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="flex flex-col items-end gap-1">
+      <span class="text-xs text-muted">{{ analyses|length }} candidate{{ analyses|length|pluralize }} analysed</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Candidate Score Cards ─────────────────────────── -->
+<div class="space-y-4">
+  {% for analysis in analyses %}
+  <div class="card p-6" x-data="{ open: false }">
+    <div class="flex items-start gap-5">
+
+      <!-- Score Ring -->
+      <div class="flex-shrink-0 flex flex-col items-center justify-center w-16 h-16 rounded-full border-4
+        {% if analysis.overall_score >= 75 %}border-emerald-400 bg-emerald-50{% elif analysis.overall_score >= 50 %}border-gold bg-amber-50{% else %}border-red-300 bg-red-50{% endif %}">
+        <span class="font-display text-lg font-bold
+          {% if analysis.overall_score >= 75 %}text-emerald-700{% elif analysis.overall_score >= 50 %}text-amber-700{% else %}text-red-700{% endif %}">
+          {{ analysis.overall_score }}
+        </span>
+        <span class="text-xs
+          {% if analysis.overall_score >= 75 %}text-emerald-600{% elif analysis.overall_score >= 50 %}text-amber-600{% else %}text-red-600{% endif %}">
+          /100
+        </span>
+      </div>
+
+      <!-- Employee Info -->
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-3 mb-1">
+          <h2 class="font-semibold text-ink">{{ analysis.employee.full_name }}</h2>
+          {% if analysis.result_json.transition_readiness %}
+          <span class="text-xs px-2 py-0.5 rounded-full border font-medium
+            {% if 'immediate' in analysis.result_json.transition_readiness %}bg-emerald-50 text-emerald-700 border-emerald-200
+            {% elif '1-3' in analysis.result_json.transition_readiness %}bg-amber-50 text-amber-700 border-amber-200
+            {% else %}bg-slate-50 text-slate-700 border-slate-200{% endif %}">
+            ⚡ {{ analysis.result_json.transition_readiness }}
+          </span>
+          {% endif %}
+        </div>
+        <p class="text-sm text-slate">{{ analysis.employee.current_title }}{% if analysis.employee.department %} · {{ analysis.employee.department }}{% endif %}</p>
+
+        {% if analysis.recommendation_summary %}
+        <p class="text-sm text-ink/70 mt-2 leading-relaxed">{{ analysis.recommendation_summary }}</p>
+        {% endif %}
+
+        <!-- Sub-dimension scores -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+          {% with scores=analysis.result_json %}
+          <div>
+            <p class="text-xs text-muted mb-1">Technical</p>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 bg-black/8 rounded-full h-1.5">
+                <div class="h-1.5 bg-ink rounded-full" style="width:{{ scores.technical_skills_score|default:0|floatformat:0 }}0%"></div>
+              </div>
+              <span class="text-xs font-medium text-ink">{{ scores.technical_skills_score|default:'—' }}/10</span>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-muted mb-1">Soft Skills</p>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 bg-black/8 rounded-full h-1.5">
+                <div class="h-1.5 bg-ink rounded-full" style="width:{{ scores.soft_skills_score|default:0|floatformat:0 }}0%"></div>
+              </div>
+              <span class="text-xs font-medium text-ink">{{ scores.soft_skills_score|default:'—' }}/10</span>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-muted mb-1">Experience</p>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 bg-black/8 rounded-full h-1.5">
+                <div class="h-1.5 bg-ink rounded-full" style="width:{{ scores.experience_score|default:0|floatformat:0 }}0%"></div>
+              </div>
+              <span class="text-xs font-medium text-ink">{{ scores.experience_score|default:'—' }}/10</span>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-muted mb-1">Domain</p>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 bg-black/8 rounded-full h-1.5">
+                <div class="h-1.5 bg-ink rounded-full" style="width:{{ scores.domain_knowledge_score|default:0|floatformat:0 }}0%"></div>
+              </div>
+              <span class="text-xs font-medium text-ink">{{ scores.domain_knowledge_score|default:'—' }}/10</span>
+            </div>
+          </div>
+          {% endwith %}
+        </div>
+      </div>
+
+      <!-- Expand toggle -->
+      <button @click="open = !open" class="flex-shrink-0 w-8 h-8 rounded-full border border-black/10 flex items-center justify-center hover:bg-paper transition-colors">
+        <svg class="w-4 h-4 text-slate transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Expanded detail panel -->
+    <div x-show="open" x-collapse class="mt-5 pt-5 border-t border-black/5 grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      <!-- Strengths -->
+      <div>
+        <p class="text-xs font-semibold text-slate uppercase tracking-wider mb-3">Strengths</p>
+        <ul class="space-y-1.5">
+          {% for strength in analysis.strengths %}
+          <li class="flex items-start gap-2 text-sm text-ink">
+            <span class="flex-shrink-0 text-emerald-500 mt-0.5">✓</span>{{ strength }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Gaps -->
+      <div>
+        <p class="text-xs font-semibold text-slate uppercase tracking-wider mb-3">Upskilling Gaps</p>
+        <ul class="space-y-1.5">
+          {% for gap in analysis.gaps %}
+          <li class="flex items-start gap-2 text-sm text-ink">
+            <span class="flex-shrink-0 text-amber-500 mt-0.5">△</span>{{ gap }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Upskilling Plan -->
+      {% if analysis.result_json.upskilling_plan %}
+      <div>
+        <p class="text-xs font-semibold text-slate uppercase tracking-wider mb-3">Upskilling Plan</p>
+        <ul class="space-y-1.5">
+          {% for action in analysis.result_json.upskilling_plan %}
+          <li class="flex items-start gap-2 text-sm text-ink">
+            <span class="flex-shrink-0 text-gold mt-0.5">→</span>{{ action }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+  {% empty %}
+  <div class="card p-12 text-center text-muted">
+    <p class="font-display text-xl text-ink mb-2">No results yet</p>
+    <p class="text-sm">Run the AI analysis from the candidate search page to see scored results here.</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

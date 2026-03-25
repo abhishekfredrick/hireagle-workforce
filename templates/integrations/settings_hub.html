@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Settings — Integrations{% endblock %}
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+  <div>
+    <h1 class="font-display text-4xl font-semibold text-ink">Settings</h1>
+    <p class="text-sm text-slate mt-1">Manage platform configuration, external connections, and user access.</p>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="border-b border-slate-200 mb-8">
+  <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+    <a href="{% url 'integrations:hub' %}" class="whitespace-nowrap border-b-2 px-1 py-4 text-sm font-medium {% if active_tab == 'integrations' %}border-ink text-ink{% else %}border-transparent text-slate hover:border-slate-300 hover:text-ink{% endif %}" aria-current="page">
+      Integrations
+    </a>
+    <a href="#" class="whitespace-nowrap border-b-2 border-transparent px-1 py-4 text-sm font-medium text-slate hover:border-slate-300 hover:text-ink">
+      User Management (Coming Soon)
+    </a>
+    <a href="#" class="whitespace-nowrap border-b-2 border-transparent px-1 py-4 text-sm font-medium text-slate hover:border-slate-300 hover:text-ink">
+      API Keys (Coming Soon)
+    </a>
+  </nav>
+</div>
+
+{% if active_tab == 'integrations' %}
+  <!-- Sub-heading -->
+  <div class="mb-6 mb-8">
+    <h2 class="text-lg font-semibold text-ink">Data Sources</h2>
+    <p class="text-sm text-slate">Click on an integration below to configure its connection settings.</p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+    <!-- SharePoint Tile -->
+    <a href="{% url 'integrations:sharepoint_config' %}" class="card p-6 flex flex-col items-center justify-center text-center hover:border-ink/20 transition-colors group">
+      <div class="w-16 h-16 flex items-center justify-center mb-4">
+        <img src="{% static 'sharepoint.png' %}" alt="SharePoint" class="w-full h-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform" />
+      </div>
+      <h3 class="font-semibold text-lg text-ink">Microsoft SharePoint</h3>
+      <p class="text-xs text-slate mt-1 max-w-[200px]">Bulk sync employee resumes via Azure Active Directory</p>
+      
+      <div class="mt-4">
+        {% if sp_config.is_connected %}
+          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Connected
+          </span>
+        {% elif sp_config.status == 'error' %}
+          <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-semibold px-3 py-1 rounded-full">
+            Error
+          </span>
+        {% else %}
+          <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-500 border border-slate-200 text-xs font-semibold px-3 py-1 rounded-full">
+            Not Connected
+          </span>
+        {% endif %}
+      </div>
+    </a>
+
+
+    <!-- Google Drive Tile -->
+    <div class="card p-6 flex flex-col items-center justify-center text-center opacity-60 cursor-not-allowed">
+      <div class="w-16 h-16 flex items-center justify-center mb-4">
+        <img src="{% static 'google-drive.png' %}" alt="Google Drive" class="w-full h-full object-contain drop-shadow-sm" />
+      </div>
+      <h3 class="font-semibold text-lg text-ink">Google Drive</h3>
+      <p class="text-xs text-slate mt-1 max-w-[200px]">Sync employee profiles from Google Workspace</p>
+      
+      <div class="mt-4">
+        <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">
+          Coming Soon
+        </span>
+      </div>
+    </div>
+
+
+    <!-- Workday Tile -->
+    <div class="card p-6 flex flex-col items-center justify-center text-center opacity-50 cursor-not-allowed">
+      <div class="w-16 h-16 flex items-center justify-center mb-4 bg-slate-100 rounded-2xl">
+        <span class="font-display font-bold text-2xl text-slate-400">W</span>
+      </div>
+      <h3 class="font-semibold text-lg text-ink">Workday</h3>
+      <p class="text-xs text-slate mt-1 max-w-[200px]">Live sync employee records and master HR data</p>
+      
+      <div class="mt-4">
+        <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">
+          Coming Soon
+        </span>
+      </div>
+    </div>
+
+  </div>
+{% endif %}
+{% endblock %}

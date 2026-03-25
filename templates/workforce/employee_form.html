@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Add Employee — Workforce Intelligence{% endblock %}
+{% block nav_employees %}active{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+  <div>
+    <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-1">Employees</p>
+    <h1 class="font-display text-4xl font-semibold text-ink">Add Employee</h1>
+    <p class="text-sm text-slate mt-1">Upload a resume or import directly from SharePoint.</p>
+  </div>
+  <a href="{% url 'workforce:employee_list' %}" class="text-sm text-slate hover:text-ink transition-colors">← Back to
+    Employees</a>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<div class="mb-6 px-5 py-3 rounded-xl text-sm font-medium
+    {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+    {% elif message.tags == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+    {% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
+  {{ message }}
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+  <!-- ─── Left: Resume Upload ──────────────────────────────────────── -->
+  <div class="card p-7">
+    <h2 class="font-semibold text-xl text-ink mb-1">Upload Resumes</h2>
+    <p class="text-xs text-slate mb-6">Supports PDF and DOCX — up to 10 files, each under 1 MB. Our AI will
+      automatically extract all skills and experience.</p>
+
+    <form method="post" action="{% url 'workforce:employee_upload' %}" enctype="multipart/form-data" id="upload-form">
+      {% csrf_token %}
+
+      <!-- Drag & Drop Zone -->
+      <div id="drop-zone"
+        class="relative border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center hover:border-ink/40 hover:bg-slate-50 transition-all cursor-pointer group"
+        onclick="document.getElementById('resume-file').click()">
+
+        <!-- Icon -->
+        <div id="drop-icon" class="flex flex-col items-center gap-4">
+          <div
+            class="w-14 h-14 rounded-2xl bg-ink/5 flex items-center justify-center group-hover:bg-ink/10 transition-colors">
+            <svg class="w-7 h-7 text-slate" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m6.75 12-3-3m0 0-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+            </svg>
+          </div>
+          <div>
+            <p class="font-medium text-ink text-sm">Drag & drop resumes here</p>
+            <p class="text-xs text-slate mt-1">or click to browse (PDF or DOCX · max 10 files · 1 MB each)</p>
+          </div>
+        </div>
+
+        <!-- Selected files preview -->
+        <div id="file-preview" class="hidden flex-col gap-2 text-left w-full">
+          <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-1" id="file-count-label"></p>
+          <ul id="file-list" class="space-y-1.5 max-h-48 overflow-y-auto"></ul>
+        </div>
+
+        <input type="file" name="resume_file" id="resume-file" accept=".pdf,.docx,.doc" class="hidden" multiple>
+      </div>
+
+      <!-- Validation error -->
+      <p id="file-error" class="hidden mt-2 text-xs font-medium text-red-600"></p>
+
+      <!-- AI processing steps indicator (shows after submit) -->
+      <div id="ai-progress" class="hidden mt-5 space-y-2">
+        <div class="ai-step flex items-center gap-3 text-sm text-slate" data-step="scanning">
+          <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0 step-indicator"></div>
+          <span>Scanning document...</span>
+        </div>
+        <div class="ai-step flex items-center gap-3 text-sm text-slate" data-step="skills">
+          <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0 step-indicator"></div>
+          <span>Extracting key skills...</span>
+        </div>
+        <div class="ai-step flex items-center gap-3 text-sm text-slate" data-step="experience">
+          <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0 step-indicator"></div>
+          <span>Calculating experience...</span>
+        </div>
+        <div class="ai-step flex items-center gap-3 text-sm text-slate" data-step="saving">
+          <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0 step-indicator"></div>
+          <span>Building profile...</span>
+        </div>
+      </div>
+
+      <button type="submit" id="upload-btn"
+        class="mt-5 w-full bg-ink hover:bg-ink/90 text-paper font-semibold text-sm px-6 py-3 rounded-xl transition-colors">
+        Extract &amp; Create Employees
+      </button>
+    </form>
+
+    <!-- OR Divider -->
+    <div class="flex items-center gap-4 my-6">
+      <div class="flex-1 h-px bg-slate-200"></div>
+      <span class="text-xs font-bold text-slate uppercase tracking-widest">or</span>
+      <div class="flex-1 h-px bg-slate-200"></div>
+    </div>
+
+    <!-- Manual Entry Toggle -->
+    <button onclick="toggleManualForm()"
+      class="w-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate text-sm font-medium px-6 py-2.5 rounded-xl transition-colors">
+      Add Manually Instead →
+    </button>
+
+    <!-- Manual Form (hidden by default) -->
+    <div id="manual-form" class="hidden mt-5">
+      <form method="post" action="{% url 'workforce:employee_create_manual' %}">
+        {% csrf_token %}
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate mb-1">Paste Resume Text</label>
+            <textarea name="profile_text" rows="8"
+              placeholder="Paste the employee's resume text here — the AI will extract all skills and create the profile."
+              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-ink placeholder-slate/50 focus:outline-none focus:ring-2 focus:ring-ink/20 resize-none"
+              required></textarea>
+          </div>
+          <button type="submit"
+            class="w-full bg-slate-700 hover:bg-slate-900 text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition-colors">
+            Create from Text
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ─── Right: SharePoint Sync ──────────────────────────────────── -->
+  <div class="card p-7 flex flex-col">
+    <div class="flex items-start gap-4 mb-6">
+      <div class="w-12 h-12 flex items-center justify-center flex-shrink-0">
+        <img src="{% static 'sharepoint.png' %}" alt="SharePoint" class="w-full h-full object-contain">
+      </div>
+      <div>
+        <h2 class="font-semibold text-xl text-ink">Bulk Sync from SharePoint</h2>
+        <p class="text-xs text-slate mt-0.5">Import up to 100,000+ resumes in the background.</p>
+      </div>
+    </div>
+
+    {% if sp_connected %}
+    <!-- SharePoint is connected — show the sync button -->
+    <div class="flex-1 space-y-5">
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center gap-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
+        <p class="text-sm text-emerald-800 font-medium">SharePoint is connected and ready to sync.</p>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-4 text-sm space-y-2 text-slate">
+        <p>✅ Only new or updated files are fetched (Microsoft Graph Delta).</p>
+        <p>✅ Processing runs in the background — no waiting.</p>
+        <p>✅ Rate limits handled automatically with retry backoff.</p>
+        <p>✅ Audit log updated after each sync run.</p>
+      </div>
+
+      <!-- Sync status display -->
+      <div id="sync-status" class="hidden bg-ink/5 rounded-xl p-4 text-sm">
+        <p class="font-semibold text-ink" id="sync-status-text">Sync running...</p>
+        <p class="text-xs text-slate mt-1">Processing in background. Check back later or view the sync log in Settings →
+          Integrations.</p>
+      </div>
+
+      <button id="sync-btn" onclick="triggerSync()"
+        class="w-full bg-[#0078D4] hover:bg-[#0063B1] text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+        Sync with SharePoint
+      </button>
+    </div>
+
+    {% else %}
+    <!-- SharePoint not connected -->
+    <div class="flex-1 flex flex-col items-center justify-center py-10 gap-5 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center">
+        <svg class="w-8 h-8 text-slate" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+        </svg>
+      </div>
+      <div>
+        <p class="font-semibold text-ink">SharePoint not connected</p>
+        <p class="text-sm text-slate mt-1">Configure your Azure credentials in Settings to enable bulk resume syncing.
+        </p>
+      </div>
+      <a href="{% url 'integrations:sharepoint_config' %}"
+        class="border border-[#0078D4] text-[#0078D4] hover:bg-[#0078D4] hover:text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition-colors">
+        Connect to SharePoint →
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  // ── Drag & drop ────────────────────────────────────────────────────────────
+  const zone = document.getElementById('drop-zone');
+  const input = document.getElementById('resume-file');
+  const icon = document.getElementById('drop-icon');
+  const prev = document.getElementById('file-preview');
+  const fileError = document.getElementById('file-error');
+
+  const MAX_FILES = 10;
+  const MAX_SIZE = 1 * 1024 * 1024; // 1 MB in bytes
+
+  ['dragenter', 'dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('border-ink', 'bg-slate-50'); }));
+  ['dragleave', 'drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('border-ink', 'bg-slate-50'); }));
+  zone.addEventListener('drop', ev => {
+    if (ev.dataTransfer.files.length) {
+      // DataTransfer.files is read-only; assign via input to keep them in sync
+      try { input.files = ev.dataTransfer.files; } catch (_) { }
+      showPreview(ev.dataTransfer.files);
+    }
+  });
+  input.addEventListener('change', () => { showPreview(input.files); });
+
+  function showPreview(files) {
+    fileError.classList.add('hidden');
+    fileError.textContent = '';
+
+    if (!files.length) return;
+
+    // Validate count
+    if (files.length > MAX_FILES) {
+      fileError.textContent = `Too many files — please select up to ${MAX_FILES} resumes.`;
+      fileError.classList.remove('hidden');
+      input.value = '';
+      resetToIcon();
+      return;
+    }
+
+    // Validate each file size
+    const oversized = [];
+    for (const f of files) {
+      if (f.size > MAX_SIZE) oversized.push(f.name);
+    }
+    if (oversized.length) {
+      fileError.textContent = `These files exceed 1 MB and cannot be uploaded: ${oversized.join(', ')}`;
+      fileError.classList.remove('hidden');
+      input.value = '';
+      resetToIcon();
+      return;
+    }
+
+    // Build file list
+    const listEl = document.getElementById('file-list');
+    listEl.innerHTML = '';
+    for (const f of files) {
+      const li = document.createElement('li');
+      li.className = 'flex items-center justify-between gap-3 bg-emerald-50 rounded-xl px-3 py-2';
+      li.innerHTML = `
+      <div class="flex items-center gap-2 min-w-0">
+        <svg class="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+        </svg>
+        <span class="text-xs font-medium text-ink truncate">${f.name}</span>
+      </div>
+      <span class="text-xs text-slate flex-shrink-0">${(f.size / 1024).toFixed(0)} KB</span>`;
+      listEl.appendChild(li);
+    }
+
+    document.getElementById('file-count-label').textContent =
+      `${files.length} file${files.length > 1 ? 's' : ''} selected`;
+
+    icon.classList.add('hidden');
+    prev.classList.remove('hidden');
+    prev.classList.add('flex');
+  }
+
+  function resetToIcon() {
+    prev.classList.add('hidden');
+    prev.classList.remove('flex');
+    icon.classList.remove('hidden');
+  }
+
+  // ── Upload AI steps animation ─────────────────────────────────────────────
+  document.getElementById('upload-form').addEventListener('submit', function (e) {
+    const f = document.getElementById('resume-file');
+    if (!f.files.length) {
+      e.preventDefault();
+      fileError.textContent = 'Please select at least one resume file.';
+      fileError.classList.remove('hidden');
+      return;
+    }
+    // Re-validate before submit (edge case: user bypassed JS)
+    if (f.files.length > MAX_FILES) {
+      e.preventDefault();
+      fileError.textContent = `Too many files — please select up to ${MAX_FILES} resumes.`;
+      fileError.classList.remove('hidden');
+      return;
+    }
+    for (const file of f.files) {
+      if (file.size > MAX_SIZE) {
+        e.preventDefault();
+        fileError.textContent = `"${file.name}" exceeds 1 MB. Please remove it and try again.`;
+        fileError.classList.remove('hidden');
+        return;
+      }
+    }
+    document.getElementById('upload-btn').disabled = true;
+    document.getElementById('upload-btn').textContent = 'Processing...';
+    const progress = document.getElementById('ai-progress');
+    progress.classList.remove('hidden');
+    const steps = progress.querySelectorAll('.ai-step');
+    let i = 0;
+    const tick = setInterval(() => {
+      if (i < steps.length) {
+        steps[i].querySelector('.step-indicator').classList.add('bg-ink', 'border-ink');
+        steps[i].classList.remove('text-slate');
+        steps[i].classList.add('text-ink', 'font-medium');
+        i++;
+      } else {
+        clearInterval(tick);
+      }
+    }, 900);
+  });
+
+  // ── Manual form toggle ────────────────────────────────────────────────────
+  function toggleManualForm() {
+    const f = document.getElementById('manual-form');
+    f.classList.toggle('hidden');
+  }
+
+  // ── SharePoint sync trigger ───────────────────────────────────────────────
+  function triggerSync() {
+    const btn = document.getElementById('sync-btn');
+    btn.disabled = true;
+    btn.textContent = 'Starting sync...';
+    fetch("{% url 'integrations:sharepoint_sync' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    })
+      .then(r => r.json())
+      .then(data => {
+        const statusEl = document.getElementById('sync-status');
+        const statusText = document.getElementById('sync-status-text');
+        statusEl.classList.remove('hidden');
+        if (data.ok) {
+          statusText.textContent = '✅ Sync started! Processing in background.';
+          btn.textContent = 'Sync Running...';
+        } else {
+          statusText.textContent = '❌ ' + (data.error || 'Failed to start sync.');
+          btn.disabled = false;
+          btn.textContent = 'Sync with SharePoint';
+        }
+      })
+      .catch(() => {
+        document.getElementById('sync-status').classList.remove('hidden');
+        document.getElementById('sync-status-text').textContent = '❌ Network error. Please try again.';
+        btn.disabled = false;
+        btn.textContent = 'Sync with SharePoint';
+      });
+  }
+</script>
+{% endblock %}

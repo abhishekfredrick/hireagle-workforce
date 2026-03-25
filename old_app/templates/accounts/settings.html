@@ -1,0 +1,938 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div x-data="settingsPage()" x-init="init()" class="space-y-6">
+
+    <h1 class="text-2xl font-bold text-gray-900">Settings</h1>
+
+    <!-- Tab Navigation -->
+    <div class="border-b border-gray-200">
+        <nav class="-mb-px flex space-x-8">
+            <button @click="activeTab = 'users'" :class="activeTab === 'users'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                User Management
+            </button>
+            <button @click="activeTab = 'subscription'; loadSubscription()" :class="activeTab === 'subscription'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                </svg>
+                Subscription
+            </button>
+            <!-- <button @click="activeTab = 'audit'; loadAuditLog()" :class="activeTab === 'audit'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                AI Audit Log
+            </button> -->
+        </nav>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ TAB 1: User Management ═══ -->
+    <div x-show="activeTab === 'users'" x-cloak>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold text-gray-900">User Management</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">Manage roles and assign jobs to interviewers</p>
+                </div>
+                <button @click="openCreateModal()"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-primary hover:bg-indigo-700 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add User
+                </button>
+            </div>
+
+            <!-- Users Table -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                User</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Role</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Last Login</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <template x-for="u in users" :key="u.id">
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                            <span class="text-xs font-bold text-primary"
+                                                x-text="(u.first_name?.[0] || '') + (u.last_name?.[0] || '')"></span>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-medium text-gray-900" x-text="u.full_name"></p>
+                                            <p class="text-xs text-gray-500" x-text="u.email"></p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span
+                                        class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider"
+                                        :class="u.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : u.role === 'hr' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'"
+                                        x-text="u.role_display"></span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1 text-xs font-medium"
+                                        :class="u.is_active ? 'text-emerald-600' : 'text-red-500'">
+                                        <span class="w-2 h-2 rounded-full"
+                                            :class="u.is_active ? 'bg-emerald-400' : 'bg-red-400'"></span>
+                                        <span x-text="u.is_active ? 'Active' : 'Inactive'"></span>
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-500"
+                                    x-text="u.last_login ? new Date(u.last_login).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : 'Never'">
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <button @click="openEditModal(u)"
+                                            class="text-xs font-medium text-indigo-600 hover:text-indigo-800">Edit</button>
+                                        <button x-show="!u.last_login && u.id !== currentUserId"
+                                            @click="copyInviteLink(u)"
+                                            class="inline-flex items-center gap-1 text-xs font-medium text-violet-600 hover:text-violet-800 transition-colors"
+                                            title="Copy invite link">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                            </svg>
+                                            <button @click="toggleActive(u)" x-show="u.id !== currentUserId"
+                                                class="text-xs font-medium"
+                                                :class="u.is_active ? 'text-red-500 hover:text-red-700' : 'text-emerald-600 hover:text-emerald-800'"
+                                                x-text="u.is_active ? 'Deactivate' : 'Activate'"></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pending Invites -->
+        <template x-if="pendingInvites.length > 0">
+            <div class="mt-5 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100">
+                    <h3 class="text-sm font-semibold text-gray-900">Pending Invites</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">These users have been invited but haven't joined yet</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Email</th>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Role</th>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Status</th>
+                                <th
+                                    class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Expires</th>
+                                <th
+                                    class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <template x-for="inv in pendingInvites" :key="inv.id">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center gap-3">
+                                            <div
+                                                class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center">
+                                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                                </svg>
+                                            </div>
+                                            <p class="text-sm text-gray-700" x-text="inv.email"></p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span
+                                            class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider"
+                                            :class="inv.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : inv.role === 'hr' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'"
+                                            x-text="inv.role"></span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
+                                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                            Pending
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-500"
+                                        x-text="new Date(inv.expires_at).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'})">
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                                        <button @click="copyPendingInviteLink(inv)"
+                                            class="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                                            :class="copiedInviteId === inv.id ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                            </svg>
+                                            <span x-text="copiedInviteId === inv.id ? 'Copied!' : 'Copy Invite'"></span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ TAB 2: Subscription ═══════ -->
+    <div x-show="activeTab === 'subscription'" x-cloak>
+        <div x-show="subLoading" class="flex justify-center py-16">
+            <svg class="animate-spin h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+        </div>
+
+        <div x-show="!subLoading && sub" class="space-y-6">
+            <!-- Plan Hero Card -->
+            <div class="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6 text-white shadow-lg">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-indigo-200 text-sm font-medium uppercase tracking-wider mb-1">Current Plan</p>
+                        <h2 class="text-3xl font-bold" x-text="sub?.plan_display"></h2>
+                        <div class="mt-2 flex items-center gap-2">
+                            <span
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
+                                :class="{
+                                    'bg-emerald-500/30 text-emerald-100': sub?.subscription_status === 'active',
+                                    'bg-amber-500/30 text-amber-100': sub?.subscription_status === 'trialing',
+                                    'bg-red-500/30 text-red-100': ['past_due','canceled','unpaid','incomplete'].includes(sub?.subscription_status)
+                                }">
+                                <span class="w-1.5 h-1.5 rounded-full" :class="{
+                                        'bg-emerald-300': sub?.subscription_status === 'active',
+                                        'bg-amber-300': sub?.subscription_status === 'trialing',
+                                        'bg-red-300': ['past_due','canceled','unpaid'].includes(sub?.subscription_status)
+                                    }"></span>
+                                <span x-text="sub?.subscription_status_display"></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <svg class="w-12 h-12 text-white/20" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" />
+                        </svg>
+                    </div>
+                </div>
+                <div x-show="sub?.trial_ends_at" class="mt-4 bg-white/10 rounded-xl px-4 py-2.5 text-sm">
+                    <span class="text-indigo-200">Trial ends:</span>
+                    <span class="font-semibold ml-1"
+                        x-text="sub?.trial_ends_at ? new Date(sub.trial_ends_at).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : ''"></span>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Total Analyses</p>
+                    <p class="text-3xl font-bold text-gray-900" x-text="sub?.total_analyses ?? '—'"></p>
+                    <p class="text-xs text-gray-400 mt-1">Since <span
+                            x-text="sub?.first_analysis_date ? new Date(sub.first_analysis_date).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : ''"></span>
+                    </p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Analyses This Cycle</p>
+                    <p class="text-3xl font-bold text-gray-900" x-text="sub?.analyses_this_cycle ?? '—'"></p>
+                    <p class="text-xs text-gray-400 mt-1">Since <span
+                            x-text="sub?.cycle_start ? new Date(sub.cycle_start).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}) : ''"></span>
+                    </p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Active Members</p>
+                    <p class="text-3xl font-bold text-gray-900" x-text="sub?.member_count ?? '—'"></p>
+                    <p class="text-xs text-gray-400 mt-1">of <span x-text="sub?.max_users"></span> seats</p>
+                </div>
+                <!-- <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Max Jobs</p>
+                    <p class="text-3xl font-bold text-gray-900" x-text="sub?.max_jobs ?? '—'"></p>
+                    <p class="text-xs text-gray-400 mt-1">allowed on plan</p>
+                </div> -->
+
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Organization</p>
+                    <p class="text-lg font-bold text-gray-900 truncate" x-text="sub?.org_name ?? '—'"></p>
+                    <p class="text-xs text-gray-400 mt-1">Member since <span
+                            x-text="sub?.org_created_at ? new Date(sub.org_created_at).toLocaleDateString('en-IN', {month:'short', year:'numeric'}) : ''"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Billing Details -->
+            <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+                <h3 class="text-base font-semibold text-gray-900 mb-4">Billing Details</h3>
+                <dl class="space-y-3 text-sm">
+                    <div class="flex justify-between py-2 border-b border-gray-50">
+                        <dt class="text-gray-500">Billing Email</dt>
+                        <dd class="font-medium text-gray-800" x-text="sub?.billing_email || '—'"></dd>
+                    </div>
+                    <!-- <div class="flex justify-between py-2 border-b border-gray-50">
+                        <dt class="text-gray-500">Stripe Customer ID</dt>
+                        <dd class="font-mono text-xs text-gray-600" x-text="sub?.stripe_customer_id || 'Not connected'">
+                        </dd>
+                    </div>
+                    <div class="flex justify-between py-2">
+                        <dt class="text-gray-500">Stripe Subscription ID</dt>
+                        <dd class="font-mono text-xs text-gray-600"
+                            x-text="sub?.stripe_subscription_id || 'Not connected'"></dd>
+                    </div> -->
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ TAB 3: AI Audit Log ════════ -->
+    <div x-show="activeTab === 'audit'" x-cloak>
+        <div x-show="auditLoading" class="flex justify-center py-16">
+            <svg class="animate-spin h-8 w-8 text-primary" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+        </div>
+
+        <div x-show="!auditLoading" class="space-y-6">
+            <!-- Aggregate Cards -->
+            <div x-show="auditAgg" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Total API Calls</p>
+                    <p class="text-2xl font-bold text-gray-900" x-text="auditAgg?.total_calls?.toLocaleString() ?? '—'">
+                    </p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Total Tokens</p>
+                    <p class="text-2xl font-bold text-gray-900"
+                        x-text="auditAgg?.total_tokens?.toLocaleString() ?? '—'"></p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Input Tokens</p>
+                    <p class="text-2xl font-bold text-indigo-600"
+                        x-text="auditAgg?.total_input_tokens?.toLocaleString() ?? '—'"></p>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+                    <p class="text-xs text-gray-500 uppercase tracking-wider font-medium mb-1">Total Cost (USD)</p>
+                    <p class="text-2xl font-bold text-emerald-600"
+                        x-text="auditAgg ? '$' + auditAgg.total_cost_usd.toFixed(4) : '—'"></p>
+                </div>
+            </div>
+
+            <!-- Log Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-semibold text-gray-900">AI Operation Log</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">All AI API calls made by your organization</p>
+                    </div>
+                    <span class="text-xs text-gray-400 bg-gray-50 px-2.5 py-1 rounded-full font-medium"
+                        x-text="auditTotal + ' total records'"></span>
+                </div>
+
+                <div class="overflow-x-auto" style="max-height: 60vh; overflow-y: auto;">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                        <thead class="bg-gray-50 sticky top-0">
+                            <tr>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Operation</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Model</th>
+                                <th
+                                    class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Tokens</th>
+                                <th
+                                    class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Cost</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    User</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Status</th>
+                                <th
+                                    class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    Date</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <template x-if="auditRecords.length === 0">
+                                <tr>
+                                    <td colspan="7" class="px-6 py-12 text-center text-gray-400">
+                                        No AI operations recorded yet.
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-for="r in auditRecords" :key="r.id">
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-4 py-3">
+                                        <span class="font-medium text-gray-800" x-text="r.operation"></span>
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <span class="font-mono text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded"
+                                            x-text="r.model"></span>
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        <div class="text-xs">
+                                            <span class="font-semibold text-gray-800"
+                                                x-text="r.total_tokens.toLocaleString()"></span>
+                                            <span class="text-gray-400 block">
+                                                <span x-text="r.input_tokens.toLocaleString()"></span> in /
+                                                <span x-text="r.output_tokens.toLocaleString()"></span> out
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        <span class="font-medium text-emerald-700 text-xs"
+                                            x-text="'$' + r.cost_usd.toFixed(5)"></span>
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-600" x-text="r.user_name"></td>
+                                    <td class="px-4 py-3">
+                                        <span
+                                            class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                                            :class="r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'"
+                                            x-text="r.status"></span>
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-gray-500"
+                                        x-text="new Date(r.created_at).toLocaleString('en-IN', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})">
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div x-show="auditTotal > auditPerPage"
+                    class="px-6 py-3 border-t border-gray-100 flex items-center justify-between">
+                    <button @click="auditPage--; loadAuditLog()" :disabled="auditPage <= 1"
+                        class="text-xs font-medium text-gray-600 hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed">
+                        ← Previous
+                    </button>
+                    <span class="text-xs text-gray-400">
+                        Page <span x-text="auditPage"></span> of <span
+                            x-text="Math.ceil(auditTotal / auditPerPage)"></span>
+                    </span>
+                    <button @click="auditPage++; loadAuditLog()"
+                        :disabled="auditPage >= Math.ceil(auditTotal / auditPerPage)"
+                        class="text-xs font-medium text-gray-600 hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed">
+                        Next →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════ Create User Modal ═══════ -->
+    <template x-if="showCreateModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            style="margin-top:0;">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+
+                <!-- Step 1: Create form -->
+                <template x-if="!createdInviteUrl">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-4">Create New User</h3>
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-500 mb-1">First Name</label>
+                                    <input x-model="newUser.first_name"
+                                        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-500 mb-1">Last Name</label>
+                                    <input x-model="newUser.last_name"
+                                        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Email</label>
+                                <input type="email" x-model="newUser.email"
+                                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Password</label>
+                                <input type="text" x-model="newUser.password"
+                                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                                    placeholder="changeme123">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-500 mb-1">Role</label>
+                                <select x-model="newUser.role"
+                                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                                    <option value="admin">Admin</option>
+                                    <option value="hr">HR</option>
+                                    <option value="interviewer">Interviewer</option>
+                                </select>
+                            </div>
+                            <!-- Job Assignment (for interviewer) -->
+                            <template x-if="newUser.role === 'interviewer'">
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-500 mb-1">Assign Jobs</label>
+                                    <div
+                                        class="max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-2 space-y-1">
+                                        <template x-for="job in allJobs" :key="job.id">
+                                            <label
+                                                class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-gray-50 cursor-pointer text-sm">
+                                                <input type="checkbox" :value="job.id"
+                                                    x-model="newUser.assigned_job_ids"
+                                                    class="rounded border-gray-300 text-indigo-600">
+                                                <span x-text="job.title" class="truncate"></span>
+                                            </label>
+                                        </template>
+                                        <p x-show="!allJobs.length" class="text-xs text-gray-400 italic px-2">No jobs
+                                            found</p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="mt-5 flex justify-end gap-2">
+                            <button @click="closeCreateModal()"
+                                class="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50">Cancel</button>
+                            <button @click="createUser()" :disabled="creating"
+                                class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-primary hover:bg-indigo-700 disabled:opacity-50">
+                                <span x-show="!creating">Create User</span>
+                                <span x-show="creating">Creating…</span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Step 2: Success — show invite link -->
+                <template x-if="createdInviteUrl">
+                    <div>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-900">User Created!</h3>
+                                <p class="text-xs text-gray-500">Share the invite link below with the new user</p>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                            <label
+                                class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 block">Invite
+                                Link</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" readonly :value="createdInviteUrl"
+                                    class="flex-1 text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 text-gray-700 truncate">
+                                <button @click="copyToClipboard(createdInviteUrl)"
+                                    class="shrink-0 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-primary hover:bg-indigo-700 transition-colors flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                    </svg>
+                                    <span x-text="linkCopied ? 'Copied!' : 'Copy'"></span>
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-gray-400 mt-2">Share this link along with the password you set.
+                            </p>
+                        </div>
+                        <div class="mt-5 flex justify-end">
+                            <button @click="closeCreateModal()"
+                                class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-primary hover:bg-indigo-700">Done</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </template>
+
+    <!-- ══════════════════════════════════════════════ Edit User Modal ════════ -->
+    <template x-if="showEditModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            style="margin-top:0;">
+            <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-6">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Edit User</h3>
+                <div class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">First Name</label>
+                            <input x-model="editUser.first_name"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Last Name</label>
+                            <input x-model="editUser.last_name"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Email — editable only if user has never logged in -->
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">
+                            Email
+                            <span x-show="editUser.last_login"
+                                class="ml-1.5 text-[10px] font-semibold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">
+                                Locked (user has logged in)
+                            </span>
+                            <span x-show="!editUser.last_login"
+                                class="ml-1.5 text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full">
+                                Editable
+                            </span>
+                        </label>
+                        <input type="email" x-model="editUser.email" :disabled="!!editUser.last_login" :class="editUser.last_login
+                                ? 'bg-gray-50 text-gray-400 cursor-not-allowed border-gray-200'
+                                : 'bg-white border-gray-300 text-gray-800'"
+                            class="w-full rounded-lg border px-3 py-2 text-sm transition-colors">
+                        <p x-show="editUser.last_login" class="text-[11px] text-gray-400 mt-1">
+                            Email cannot be changed after the user's first login.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Role</label>
+                        <select x-model="editUser.role"
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                            <option value="admin">Admin</option>
+                            <option value="hr">HR</option>
+                            <option value="interviewer">Interviewer</option>
+                        </select>
+                    </div>
+                    <template x-if="editUser.role === 'interviewer'">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 mb-1">Assign Jobs</label>
+                            <div class="max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-2 space-y-1">
+                                <template x-for="job in allJobs" :key="job.id">
+                                    <label
+                                        class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-gray-50 cursor-pointer text-sm">
+                                        <input type="checkbox" :value="job.id" x-model="editUser.assigned_job_ids"
+                                            class="rounded border-gray-300 text-indigo-600">
+                                        <span x-text="job.title" class="truncate"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <div class="mt-5 flex justify-between items-center">
+                    <div>
+                        <button @click="deleteUser(editUser)" x-show="editUser.id !== currentUserId"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold text-red-600 border border-red-200 hover:bg-red-50 transition-colors">
+                            Permanently Delete
+                        </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <button @click="showEditModal = false"
+                            class="px-4 py-2 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50">Cancel</button>
+                        <button @click="saveEditUser()" :disabled="editSaving"
+                            class="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-primary hover:bg-indigo-700 disabled:opacity-50">
+                            <span x-show="!editSaving">Save</span>
+                            <span x-show="editSaving">Saving…</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Toast -->
+    <div x-show="toast" x-transition
+        class="fixed top-6 right-6 bg-white border border-gray-200 rounded-xl shadow-lg px-5 py-3 text-sm font-medium text-gray-800 z-50"
+        style="top:20px" x-text="toast"></div>
+</div>
+
+<script>
+    function settingsPage() {
+        return {
+            // Tab
+            activeTab: 'users',
+
+            // User management
+            users: [],
+            pendingInvites: [],
+            copiedInviteId: null,
+            allJobs: [],
+            showCreateModal: false,
+            showEditModal: false,
+            creating: false,
+            editSaving: false,
+            toast: null,
+            currentUserId: '{{ user.id }}',
+            createdInviteUrl: null,
+            linkCopied: false,
+            newUser: { first_name: '', last_name: '', email: '', password: 'changeme123', role: 'hr', assigned_job_ids: [] },
+            editUser: { id: '', first_name: '', last_name: '', email: '', role: '', assigned_job_ids: [], last_login: null },
+
+            // Subscription
+            sub: null,
+            subLoading: false,
+
+            // AI Audit
+            auditRecords: [],
+            auditAgg: null,
+            auditTotal: 0,
+            auditPage: 1,
+            auditPerPage: 50,
+            auditLoading: false,
+
+            async init() {
+                await Promise.all([this.fetchUsers(), this.fetchJobs(), this.fetchInvites()]);
+            },
+
+            /* ── User Management ─────────────────────────────────── */
+            async fetchUsers() {
+                try {
+                    const res = await fetch('/api/v1/users/');
+                    const data = await res.json();
+                    if (data.status === 'success') this.users = data.data;
+                } catch (e) { console.error(e); }
+            },
+
+            async fetchJobs() {
+                try {
+                    const res = await fetch('/api/v1/jobs');
+                    const data = await res.json();
+                    if (data.status === 'success') this.allJobs = data.data;
+                } catch (e) { console.error(e); }
+            },
+
+            async fetchInvites() {
+                try {
+                    const res = await fetch('/api/v1/organizations/invites/');
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        // Only show pending invites whose email is not already a real user
+                        const userEmails = new Set(this.users.map(u => u.email));
+                        this.pendingInvites = data.data.filter(
+                            i => i.status === 'pending' && !userEmails.has(i.email)
+                        );
+                    }
+                } catch (e) { console.error(e); }
+            },
+
+            async copyPendingInviteLink(invite) {
+                try {
+                    await navigator.clipboard.writeText(invite.invite_url);
+                } catch (e) {
+                    const ta = document.createElement('textarea');
+                    ta.value = invite.invite_url;
+                    document.body.appendChild(ta); ta.select();
+                    document.execCommand('copy'); document.body.removeChild(ta);
+                }
+                this.copiedInviteId = invite.id;
+                setTimeout(() => this.copiedInviteId = null, 2000);
+                this.showToast('Invite link copied!');
+            },
+
+            openCreateModal() {
+                this.createdInviteUrl = null;
+                this.linkCopied = false;
+                this.newUser = { first_name: '', last_name: '', email: '', password: 'changeme123', role: 'hr', assigned_job_ids: [] };
+                this.showCreateModal = true;
+            },
+
+            closeCreateModal() {
+                this.showCreateModal = false;
+                this.createdInviteUrl = null;
+                this.linkCopied = false;
+            },
+
+            async createUser() {
+                this.creating = true;
+                try {
+                    const res = await fetch('/api/v1/users/create/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.newUser),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.createdInviteUrl = data.data.invite_url || null;
+                        await Promise.all([this.fetchUsers(), this.fetchInvites()]);
+                        this.showToast('User created!');
+                    } else {
+                        this.showToast(data.error || 'Failed');
+                    }
+                } catch (e) { this.showToast('Error creating user'); }
+                finally { this.creating = false; }
+            },
+
+            async copyInviteLink(user) {
+                try {
+                    const res = await fetch('/api/v1/organizations/invites/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: user.email, role: user.role }),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        await navigator.clipboard.writeText(data.data.invite_url);
+                        this.showToast('Invite link copied!');
+                    } else {
+                        this.showToast(data.error || 'Failed to generate invite');
+                    }
+                } catch (e) { this.showToast('Error generating invite'); }
+            },
+
+            async copyToClipboard(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    this.linkCopied = true;
+                    setTimeout(() => this.linkCopied = false, 2000);
+                } catch (e) {
+                    const ta = document.createElement('textarea');
+                    ta.value = text; document.body.appendChild(ta); ta.select();
+                    document.execCommand('copy'); document.body.removeChild(ta);
+                    this.linkCopied = true;
+                    setTimeout(() => this.linkCopied = false, 2000);
+                }
+            },
+
+            openEditModal(u) {
+                this.editUser = {
+                    id: u.id,
+                    first_name: u.first_name,
+                    last_name: u.last_name,
+                    email: u.email,
+                    role: u.role,
+                    assigned_job_ids: (u.assigned_jobs || []).map(j => j[0]),
+                    last_login: u.last_login,
+                };
+                this.showEditModal = true;
+            },
+
+            async saveEditUser() {
+                this.editSaving = true;
+                try {
+                    const payload = {
+                        first_name: this.editUser.first_name,
+                        last_name: this.editUser.last_name,
+                        role: this.editUser.role,
+                        assigned_job_ids: this.editUser.assigned_job_ids,
+                    };
+                    // Only send email if the field is editable (user never logged in)
+                    if (!this.editUser.last_login) {
+                        payload.email = this.editUser.email;
+                    }
+                    const res = await fetch(`/api/v1/users/${this.editUser.id}/`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.showEditModal = false;
+                        await this.fetchUsers();
+                        this.showToast('User updated!');
+                    } else {
+                        this.showToast(data.error || 'Failed');
+                    }
+                } catch (e) { this.showToast('Error updating user'); }
+                finally { this.editSaving = false; }
+            },
+
+            async toggleActive(u) {
+                const action = u.is_active ? 'Deactivate' : 'Activate';
+                if (!confirm(`${action} ${u.full_name}?`)) return;
+                try {
+                    if (u.is_active) {
+                        await fetch(`/api/v1/users/${u.id}/`, { method: 'DELETE' });
+                    } else {
+                        await fetch(`/api/v1/users/${u.id}/`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ is_active: true }),
+                        });
+                    }
+                    await this.fetchUsers();
+                    this.showToast(`User ${action.toLowerCase()}d`);
+                } catch (e) { this.showToast('Error'); }
+            },
+
+            async deleteUser(u) {
+                if (!confirm(`Are you sure you want to permanently delete user ${u.email}? This action cannot be undone.`)) return;
+                try {
+                    const res = await fetch(`/api/v1/users/${u.id}/?hard=true`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.showEditModal = false;
+                        await this.fetchUsers();
+                        this.showToast('User deleted permanently');
+                    } else {
+                        this.showToast(data.error || 'Failed to delete user');
+                    }
+                } catch (e) { this.showToast('Error deleting user'); }
+            },
+
+            /* ── Subscription ────────────────────────────────────── */
+            async loadSubscription() {
+                if (this.sub) return; // already loaded
+                this.subLoading = true;
+                try {
+                    const res = await fetch('/api/v1/subscription/');
+                    const data = await res.json();
+                    if (data.status === 'success') this.sub = data.data;
+                } catch (e) { console.error(e); }
+                finally { this.subLoading = false; }
+            },
+
+            /* ── AI Audit Log ────────────────────────────────────── */
+            async loadAuditLog() {
+                this.auditLoading = true;
+                try {
+                    const res = await fetch(`/api/v1/ai-audit-log/?page=${this.auditPage}&per_page=${this.auditPerPage}`);
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.auditRecords = data.data.records;
+                        this.auditTotal = data.data.total;
+                        this.auditAgg = data.data.aggregates;
+                    }
+                } catch (e) { console.error(e); }
+                finally { this.auditLoading = false; }
+            },
+
+            /* ── Shared ──────────────────────────────────────────── */
+            showToast(msg) {
+                this.toast = msg;
+                setTimeout(() => this.toast = null, 3000);
+            },
+        };
+    }
+</script>
+{% endblock %}

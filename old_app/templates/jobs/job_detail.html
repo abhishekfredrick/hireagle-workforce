@@ -1,0 +1,2094 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="jobDetail()" x-init="init()" class="space-y-6">
+
+    <!-- Back button -->
+    <a href="/requirements"
+        class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors group">
+        <svg class="w-4 h-4 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Back to Requirements
+    </a>
+
+    <!-- Job Header -->
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate" x-text="job.title">
+                Loading...
+            </h2>
+            <div class="mt-1 flex items-center gap-3">
+                <p class="text-sm text-gray-500" x-text="job.company"></p>
+                <span x-show="job.location" class="text-xs text-gray-400">•</span>
+                <p x-show="job.location" class="text-sm text-gray-500" x-text="job.location"></p>
+            </div>
+        </div>
+        {% if user_role != 'interviewer' %}
+        <div class="mt-4 flex md:mt-0 md:ml-4 space-x-3">
+            <button @click="openEditReqModal()"
+                class="inline-flex items-center gap-1.5 px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Edit
+            </button>
+            <button @click="showUploadModal = true"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-indigo-700">
+                Analyze Candidate
+            </button>
+            <button @click="deleteJob()"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700">
+                Delete Job
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Sub Tabs -->
+    <div class="border-b border-gray-200">
+        <nav class="-mb-px flex space-x-8">
+            <button @click="activeTab = 'overview'"
+                :class="activeTab === 'overview' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Overview
+            </button>
+            <a :href="'/jobs/' + jobId + '/pipeline'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                Pipeline
+            </a>
+            <button @click="activeTab = 'jd'"
+                :class="activeTab === 'jd' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Job Description
+            </button>
+        </nav>
+    </div>
+
+    <!-- ============== OVERVIEW TAB ============== -->
+    <div x-show="activeTab === 'overview'" x-transition>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <!-- Total Analyzed -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Total Analyzed</p>
+                        <p class="mt-2 text-3xl font-bold text-gray-900" x-text="analyses.length">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style="background-color: rgba(79,70,229,0.1)">
+                        <svg class="w-6 h-6" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z">
+                            </path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Avg Match Score -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Avg. Match Score</p>
+                        <p class="mt-2 text-3xl font-bold" :class="{
+                            'text-green-600': avgScore >= 70,
+                            'text-yellow-500': avgScore >= 60 && avgScore < 70,
+                            'text-orange-500': avgScore >= 45 && avgScore < 60,
+                            'text-red-600': avgScore < 45
+                        }" x-text="avgScore + '%'">0%</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style="background-color: rgba(79,70,229,0.1)">
+                        <svg class="w-6 h-6" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                            </path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Recommended -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Top Recommended</p>
+                        <template x-if="topCandidate">
+                            <div>
+                                <p class="mt-1 text-lg font-bold text-gray-900 truncate"
+                                    style="max-width: 200px; font-size: 14px" x-text="topCandidate.candidate_name">
+                                </p>
+                                <p class="text-sm font-semibold text-green-600"
+                                    x-text="topCandidate.overall_score + '% match'"></p>
+                            </div>
+                        </template>
+                        <template x-if="!topCandidate">
+                            <p class="mt-1 text-sm text-gray-400 italic">No strong match found yet</p>
+                        </template>
+                    </div>
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style="background-color: rgba(79,70,229,0.1)">
+                        <svg class="w-6 h-6" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z">
+                            </path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">In Pipeline</p>
+                        <template x-if="pipelineStats.total != 0">
+                            <div>
+                                <p class="mt-2 text-xl font-bold text-gray-900" x-text="pipelineStats.total">0</p>
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-0.5">
+                                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        <span class="text-xs text-gray-500">Hired
+                                            <span class="font-bold text-emerald-600"
+                                                x-text="pipelineStats.hired">0</span>
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-0.5">
+                                        <span class="inline-block w-2 h-2 rounded-full bg-red-400"></span>
+                                        <span class="text-xs text-gray-500">Rejected
+                                            <span class="font-bold text-red-500"
+                                                x-text="pipelineStats.rejected">0</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="pipelineStats.total === 0">
+                            <p class="mt-1 text-sm text-gray-400 italic">No candidates yet</p>
+                        </template>
+                    </div>
+                    <a :href="'/jobs/' + jobId + '/pipeline'"
+                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 hover:opacity-80 transition-opacity ml-3"
+                        style="background-color: rgba(79,70,229,0.1)" title="Open Pipeline Board">
+                        <svg class="w-6 h-6" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+            <!-- Pipeline Status -->
+            <!-- <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">In Pipeline</p>
+                        <p x-show="pipelineStats.total === 0" class="mt-2 text-xs text-gray-400 italic">No candidates
+                            yet</p>
+                        <p class="mt-2 text-3xl font-bold text-gray-900" x-text="pipelineStats.total"
+                            x-show="pipelineStats.total != 0">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style="background-color: rgba(79,70,229,0.1)">
+                        <svg class="w-6 h-6" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class=" flex items-center gap-4">
+                            <p class="text-sm font-medium text-gray-500">In Pipeline</p>
+                        </div>
+                        <p class="mt-2 text-3xl font-bold text-gray-900" x-text="pipelineStats.total">0</p>
+                        <div class="mt-3 flex items-center gap-4" x-show="pipelineStats.total > 0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span class="text-xs text-gray-500">Hired
+                                    <span class="font-bold text-emerald-600" x-text="pipelineStats.hired">0</span>
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="inline-block w-2 h-2 rounded-full bg-red-400"></span>
+                                <span class="text-xs text-gray-500">Rejected
+                                    <span class="font-bold text-red-500" x-text="pipelineStats.rejected">0</span>
+                                </span>
+                            </div>
+                        </div>
+                        <p x-show="pipelineStats.total === 0" class="mt-2 text-xs text-gray-400 italic">No candidates
+                            yet</p>
+                    </div>
+                    <a :href="'/jobs/' + jobId + '/pipeline'"
+                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 hover:opacity-80 transition-opacity ml-3"
+                        style="background-color: rgba(79,70,229,0.1)" title="Open Pipeline Board">
+                        <svg class="w-6 h-6" style="color:#4f46e5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </a>
+                </div>
+            </div> -->
+        </div>
+
+        <!-- Filters Bar (full-width, horizontal) -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 px-5 py-3 mb-4">
+            <div class="flex items-center flex-wrap gap-3">
+                <div class="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    <svg class="w-4 h-4" style="color:#4f46e5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z">
+                        </path>
+                    </svg>
+                    Filters
+                </div>
+                <!-- Score -->
+                <select x-model="scoreFilter"
+                    class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="all">All scores</option>
+                    <option value="70+">70%+ ✦ Strong</option>
+                    <option value="60-69">60–69% · Good</option>
+                    <option value="45-59">45–59% · Fair</option>
+                    <option value="<45">Below 45%</option>
+                </select>
+                <!-- Analyzed From -->
+                <input type="date" x-model="dateFrom" title="From date"
+                    class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- Analyzed To -->
+                <input type="date" x-model="dateTo" title="To date"
+                    class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- Analyzed By -->
+                <select x-model="filterAnalyzedBy"
+                    class="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All reviewers</option>
+                    <template x-for="name in analyzerNames" :key="name">
+                        <option :value="name" x-text="name"></option>
+                    </template>
+                </select>
+                <!-- Clear -->
+                <button @click="clearFilters()"
+                    x-show="scoreFilter !== 'all' || dateFrom || dateTo || filterAnalyzedBy || tableSearch"
+                    class="text-xs font-medium hover:underline" style="color:#4f46e5">
+                    Clear all
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <!-- Table header with search + export -->
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-4">
+                <h3 class="text-base font-semibold text-gray-900 whitespace-nowrap">Analyzed Candidates
+                </h3>
+                <div class="flex items-center gap-3">
+                    <div class="relative w-full max-w-xs">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"></path>
+                        </svg>
+                        <input type="text" x-model="tableSearch" placeholder="Search name or email..."
+                            class="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <button @click="exportCSV()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export CSV
+                    </button>
+                    <!-- Compare Button -->
+                    <button x-show="selectedCandidates.length > 0" x-transition:enter="transition ease-out duration-300"
+                        x-transition:enter-start="opacity-0 translate-x-4 scale-95"
+                        x-transition:enter-end="opacity-100 translate-x-0 scale-100"
+                        x-transition:leave="transition ease-in duration-200"
+                        x-transition:leave-start="opacity-100 translate-x-0 scale-100"
+                        x-transition:leave-end="opacity-0 translate-x-4 scale-95" @click="showCompareModal = true"
+                        :disabled="selectedCandidates.length < 2"
+                        :class="selectedCandidates.length < 2 ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90'"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white rounded-lg transition-all whitespace-nowrap shadow-sm"
+                        style="background:#4f46e5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        <span
+                            x-text="selectedCandidates.length < 2 ? 'Select ' + (2 - selectedCandidates.length) + ' more' : 'Compare (' + selectedCandidates.length + ')'"></span>
+                    </button>
+                    <!-- Unselect All Button -->
+                    <button x-show="selectedCandidates.length > 0" x-transition:enter="transition ease-out duration-200"
+                        x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-150"
+                        x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
+                        @click="selectedCandidates = []"
+                        class="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:text-gray-700 transition-colors whitespace-nowrap">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Unselect All
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Candidate</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Email</th>
+                            <th class="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('overall_score')">
+                                Score <span
+                                    x-text="sortField === 'overall_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('technical_skills_score')" title="Technical Skills">
+                                Tech <span
+                                    x-text="sortField === 'technical_skills_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('soft_skills_score')" title="Soft Skills">
+                                Soft <span
+                                    x-text="sortField === 'soft_skills_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('experience_score')" title="Experience">
+                                Exp <span
+                                    x-text="sortField === 'experience_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('education_score')" title="Education">
+                                Edu <span
+                                    x-text="sortField === 'education_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('domain_knowledge_score')" title="Domain Knowledge">
+                                Domain <span
+                                    x-text="sortField === 'domain_knowledge_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+                                @click="setSortField('project_relevance_score')" title="Project Relevance">
+                                Proj <span
+                                    x-text="sortField === 'project_relevance_score' ? (sortDir === 'desc' ? '↓' : '↑') : ''"
+                                    class="ml-0.5"></span>
+                            </th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Analyzed On</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Analyzed By</th>
+                            <th
+                                class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Select</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <!-- Empty State -->
+                        <tr x-show="filteredAnalyses().length === 0">
+                            <td colspan="12" class="px-6 py-12 text-center text-gray-500">
+                                <svg class="mx-auto h-10 w-10 text-gray-300 mb-3" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z">
+                                    </path>
+                                </svg>
+                                <p class="text-sm font-medium"
+                                    x-text="analyses.length === 0 ? 'No candidates analyzed yet.' : 'No candidates match this filter.'">
+                                </p>
+                                <p x-show="analyses.length === 0" class="text-xs text-gray-400 mt-1">Click
+                                    "Analyze Candidate" to get started.</p>
+                            </td>
+                        </tr>
+                        <template x-for="a in filteredAnalyses()" :key="a.id">
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <!-- Name + Current Role -->
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                            :class="{
+                                                'bg-emerald-500': a.overall_score >= 70,
+                                                 'bg-yellow-500': a.overall_score >= 60 && a.overall_score < 70,
+                                                 'bg-orange-500': a.overall_score >= 45 && a.overall_score < 60,
+                                                 'bg-red-500': a.overall_score < 45
+                                            }"
+                                            x-text="a.candidate_name ? (parts => parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0][0])(a.candidate_name.trim().split(/\s+/)) : '?'">
+                                        </div>
+                                        <div class="ml-3">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <a :href="'/analysis/' + a.id"
+                                                    class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 hover:underline"
+                                                    x-text="a.candidate_name"></a>
+                                                <span x-show="a.in_pipeline"
+                                                    class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded-full"
+                                                    style="background:#d1fae5;color:#065f46;border:1px solid #6ee7b7">
+                                                    In Pipeline
+                                                </span>
+                                            </div>
+                                            <p class="text-xs text-gray-500" x-show="a.candidate_current_role"
+                                                x-text="a.candidate_current_role"></p>
+                                        </div>
+
+                                    </div>
+                                </td>
+                                <!-- Email -->
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <p class="text-xs text-gray-500" x-text="a.candidate_email || '—'"></p>
+                                </td>
+                                <!-- Overall Score -->
+                                <td class="px-3 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold"
+                                        :class="{
+                                            'bg-emerald-100 text-emerald-800': a.overall_score >= 70,
+                                            'bg-yellow-100 text-yellow-800': a.overall_score >= 60 && a.overall_score < 70,
+                                            'bg-orange-100 text-orange-800': a.overall_score >= 45 && a.overall_score < 60,
+                                            'bg-red-100 text-red-800': a.overall_score < 45
+                                        }" x-text="a.overall_score + '%'">
+                                    </span>
+                                </td>
+                                <!-- Tech -->
+                                <td class="px-2 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-bold"
+                                        :class="getScoreBadgeClass(a.full_result?.technical_skills_score * 10)"
+                                        x-text="a.full_result?.technical_skills_score ? (a.full_result.technical_skills_score * 10) + '%' : '—'"></span>
+                                </td>
+                                <!-- Soft -->
+                                <td class="px-2 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-bold"
+                                        :class="getScoreBadgeClass(a.full_result?.soft_skills_score * 10)"
+                                        x-text="a.full_result?.soft_skills_score ? (a.full_result.soft_skills_score * 10) + '%' : '—'"></span>
+                                </td>
+                                <!-- Exp -->
+                                <td class="px-2 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-bold"
+                                        :class="getScoreBadgeClass(a.full_result?.experience_score * 10)"
+                                        x-text="a.full_result?.experience_score ? (a.full_result.experience_score * 10) + '%' : '—'"></span>
+                                </td>
+                                <!-- Edu -->
+                                <td class="px-2 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-bold"
+                                        :class="getScoreBadgeClass(a.full_result?.education_score * 10)"
+                                        x-text="a.full_result?.education_score ? (a.full_result.education_score * 10) + '%' : '—'"></span>
+                                </td>
+                                <!-- Domain -->
+                                <td class="px-2 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-bold"
+                                        :class="getScoreBadgeClass(a.full_result?.domain_knowledge_score * 10)"
+                                        x-text="a.full_result?.domain_knowledge_score ? (a.full_result.domain_knowledge_score * 10) + '%' : '—'"></span>
+                                </td>
+                                <!-- Proj -->
+                                <td class="px-2 py-3 whitespace-nowrap text-center">
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-bold"
+                                        :class="getScoreBadgeClass(a.full_result?.project_relevance_score * 10)"
+                                        x-text="a.full_result?.project_relevance_score ? (a.full_result.project_relevance_score * 10) + '%' : '—'"></span>
+                                </td>
+                                <!-- Analyzed At -->
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <p class="text-xs text-gray-500"
+                                        x-text="a.created_at ? new Date(a.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'">
+                                    </p>
+                                </td>
+                                <!-- Analyzed By -->
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    <p class="text-xs text-gray-700" x-text="a.analyzed_by_name || '—'"></p>
+                                </td>
+                                <!-- Select Checkbox -->
+                                <td class="px-4 py-3 whitespace-nowrap text-center">
+                                    <input type="checkbox" :value="a.id" :checked="selectedCandidates.includes(a.id)"
+                                        @change="toggleCandidateSelect(a.id)"
+                                        :disabled="!selectedCandidates.includes(a.id) && selectedCandidates.length >= 5"
+                                        class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Max 5 warning -->
+            <p x-show="selectedCandidates.length >= 5" class="text-xs text-amber-600 mt-2 px-4 pb-2">
+                ⚠ Maximum of 5 candidates can be selected for comparison.
+            </p>
+        </div>
+
+        <!-- ============== COMPARISON MODAL ============== -->
+        <template x-if="showCompareModal">
+            <div class="fixed inset-0 z-50 flex items-center justify-center" style="margin-top:0;"
+                @keydown.escape.window="showCompareModal = false">
+                <!-- Backdrop -->
+                <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="showCompareModal = false"></div>
+                <!-- Modal Content -->
+                <div class="relative bg-white rounded-2xl shadow-2xl w-[95vw] max-h-[90vh] flex flex-col overflow-hidden"
+                    x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95"
+                    x-transition:enter-end="opacity-100 scale-100">
+                    <!-- Header -->
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">Candidate Comparison</h2>
+                            <p class="text-xs text-gray-500 mt-0.5"
+                                x-text="'Comparing ' + selectedCandidates.length + ' candidates for ' + (job.title || 'this job')">
+                            </p>
+                        </div>
+                        <button @click="showCompareModal = false"
+                            class="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                    <!-- Scrollable Body: sections as rows for perfect alignment -->
+                    <div class="overflow-auto flex-1 p-6">
+
+                        <!-- ROW 1: Candidate Header -->
+                        <div class="grid gap-5"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'hdr-' + a.id">
+                                <div class="relative rounded-t-xl border-2 border-b-0 px-4 pt-5 pb-4"
+                                    :class="a.id===bestCandidateId?'border-emerald-400 bg-emerald-50/30':'border-gray-200 bg-white'">
+                                    <div x-show="a.id===bestCandidateId"
+                                        class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-emerald-500 text-white text-xs font-bold rounded-full shadow-sm whitespace-nowrap z-10">
+                                        Recommended</div>
+                                    <div class="flex items-center justify-between gap-3">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
+                                                :class="{'bg-emerald-500':a.overall_score>=70,'bg-yellow-500':a.overall_score>=60&&a.overall_score<70,'bg-orange-500':a.overall_score>=45&&a.overall_score<60,'bg-red-500':a.overall_score<45}"
+                                                x-text="a.candidate_name?(p=>p.length>1?p[0][0]+p[p.length-1][0]:p[0][0])(a.candidate_name.trim().split(/\s+/)):'?'">
+                                            </div>
+                                            <div class="min-w-0">
+                                                <h3 class="text-sm font-bold text-gray-900 truncate"
+                                                    x-text="a.candidate_name"></h3>
+                                                <p class="text-xs text-gray-500 truncate"
+                                                    x-show="a.candidate_current_role" x-text="a.candidate_current_role">
+                                                </p>
+                                                <p class="text-xs text-gray-400 truncate"
+                                                    x-text="a.candidate_email||''"></p>
+                                            </div>
+                                        </div>
+                                        <div class="flex-shrink-0 text-right">
+                                            <span
+                                                class="inline-flex items-center px-3 py-1.5 rounded-full text-lg font-extrabold"
+                                                :class="{'bg-emerald-100 text-emerald-800':a.overall_score>=70,'bg-yellow-100 text-yellow-800':a.overall_score>=60&&a.overall_score<70,'bg-orange-100 text-orange-800':a.overall_score>=45&&a.overall_score<60,'bg-red-100 text-red-800':a.overall_score<45}"
+                                                x-text="a.overall_score+'%'"></span>
+                                            <p class="text-[10px] text-gray-400 mt-0.5">Match Score</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- ROW 2: Score Breakdown -->
+                        <div class="grid gap-5"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'score-' + a.id">
+                                <div class="border-x-2 border-b-0 border-t border-t-gray-100 px-4 py-3 space-y-2"
+                                    :class="a.id===bestCandidateId?'border-emerald-400 bg-emerald-50/30':'border-gray-200 bg-white'">
+                                    <p class="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Score
+                                        Breakdown</p>
+                                    <template
+                                        x-for="sc in [{label:'Technical',key:'technical_skills_score'},{label:'Soft Skills',key:'soft_skills_score'},{label:'Experience',key:'experience_score'},{label:'Education',key:'education_score'},{label:'Domain',key:'domain_knowledge_score'},{label:'Project',key:'project_relevance_score'}]"
+                                        :key="sc.key">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs text-gray-500" x-text="sc.label"></span>
+                                            <span class="text-xs font-bold px-1.5 py-0.5 rounded-full"
+                                                :class="getScoreBadgeClass((a.full_result?.[sc.key]||0)*10)"
+                                                x-text="((a.full_result?.[sc.key]||0)*10)+'%'"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- ROW 3: Skill Profile -->
+                        <div class="grid gap-5"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'skills-' + a.id">
+                                <div class="border-x-2 border-b-0 border-t border-t-gray-100 px-4 py-3"
+                                    :class="a.id===bestCandidateId?'border-emerald-400 bg-emerald-50/30':'border-gray-200 bg-white'">
+                                    <p class="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Skill
+                                        Profile</p>
+                                    <div
+                                        x-show="a.full_result?.skill_matches?.technical&&Object.keys(a.full_result.skill_matches.technical).length">
+                                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">
+                                            Technical</p>
+                                        <div class="flex flex-wrap gap-1 mb-2">
+                                            <template
+                                                x-for="[name,v] in Object.entries(a.full_result?.skill_matches?.technical||{}).sort((a,b)=>(b[1].rating||0)-(a[1].rating||0)).slice(0,5)"
+                                                :key="name">
+                                                <span
+                                                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-medium border"
+                                                    :style="(v.rating||0)>=4?'background:#ecfdf5;color:#065f46;border-color:#6ee7b7':(v.rating||0)===3?'background:#eff6ff;color:#1e40af;border-color:#93c5fd':'background:#f9fafb;color:#4b5563;border-color:#d1d5db'">
+                                                    <span x-text="name"></span><span class="opacity-60"
+                                                        x-text="'★'.repeat(v.rating||0)"></span>
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <div
+                                        x-show="a.full_result?.skill_matches?.soft&&Object.keys(a.full_result.skill_matches.soft).length">
+                                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">
+                                            Soft</p>
+                                        <div class="flex flex-wrap gap-1">
+                                            <template
+                                                x-for="[name,v] in Object.entries(a.full_result?.skill_matches?.soft||{}).sort((a,b)=>(b[1].rating||0)-(a[1].rating||0)).slice(0,4)"
+                                                :key="name">
+                                                <span
+                                                    class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium"
+                                                    style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe">
+                                                    <span x-text="name"></span>
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <p x-show="!a.full_result?.skill_matches||(!a.full_result?.skill_matches?.technical&&!a.full_result?.skill_matches?.soft)"
+                                        class="text-xs text-gray-400 italic">No skill data.</p>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- ROW 4: Strengths -->
+                        <div class="grid gap-5"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'str-' + a.id">
+                                <div class="border-x-2 border-b-0 border-t border-t-gray-100 px-4 py-3"
+                                    :class="a.id===bestCandidateId?'border-emerald-400 bg-emerald-50/30':'border-gray-200 bg-white'">
+                                    <p
+                                        class="text-xs font-semibold text-emerald-700 uppercase tracking-wider mb-2 flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        Strengths
+                                    </p>
+                                    <ul class="space-y-1">
+                                        <template x-for="s in (a.full_result?.strengths||[])" :key="s">
+                                            <li class="flex items-start gap-1.5 text-xs text-gray-600">
+                                                <span class="text-emerald-500 mt-0.5 flex-shrink-0">•</span><span
+                                                    x-text="s"></span>
+                                            </li>
+                                        </template>
+                                        <li x-show="!a.full_result?.strengths||!a.full_result.strengths.length"
+                                            class="text-xs text-gray-400 italic">No strengths listed.</li>
+                                    </ul>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- ROW 5: Gaps -->
+                        <div class="grid gap-5"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'gaps-' + a.id">
+                                <div class="border-x-2 border-b-0 border-t border-t-gray-100 px-4 py-3"
+                                    :class="a.id===bestCandidateId?'border-emerald-400 bg-emerald-50/30':'border-gray-200 bg-white'">
+                                    <p
+                                        class="text-xs font-semibold text-red-700 uppercase tracking-wider mb-2 flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                        </svg>
+                                        Gaps
+                                    </p>
+                                    <ul class="space-y-1">
+                                        <template x-for="g in (a.full_result?.gaps||[])" :key="g">
+                                            <li class="flex items-start gap-1.5 text-xs text-gray-600">
+                                                <span class="text-red-400 mt-0.5 flex-shrink-0">•</span><span
+                                                    x-text="g"></span>
+                                            </li>
+                                        </template>
+                                        <li x-show="!a.full_result?.gaps||!a.full_result.gaps.length"
+                                            class="text-xs text-gray-400 italic">No gaps identified.</li>
+                                    </ul>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- ROW 6: Recommendation -->
+                        <div class="grid gap-5 mb-1"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'rec-' + a.id">
+                                <div class="border-x-2 border-b-2 border-t border-t-gray-100 rounded-b-xl px-4 py-3"
+                                    :class="a.id===bestCandidateId?'border-emerald-400 bg-emerald-50/30 shadow-lg shadow-emerald-100':'border-gray-200 bg-white'">
+                                    <p class="text-xs font-semibold uppercase tracking-wider mb-1 flex items-center gap-1"
+                                        style="color:#4f46e5">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                        </svg>
+                                        Recommendation
+                                    </p>
+                                    <p class="text-xs text-gray-600 leading-relaxed"
+                                        x-text="a.full_result?.recommendation_summary||a.recommendation||'—'"
+                                        :class="!(a.full_result?.recommendation_summary||a.recommendation)?'italic text-gray-400':''">
+                                    </p>
+                                </div>
+                            </template>
+                        </div>
+
+                    </div>
+
+                    <!-- Sticky Footer — all buttons same primary indigo color -->
+                    {% if user_role != 'interviewer' %}
+                    <div class="flex-shrink-0 border-t border-gray-100 bg-gray-50 px-6 py-3">
+                        <div class="grid gap-5"
+                            :style="'grid-template-columns: repeat(' + selectedCandidates.length + ', minmax(250px, 1fr))'">
+                            <template x-for="a in selectedAnalyses" :key="'btn-' + a.id">
+                                <!-- Button state is set on load via :style/:disabled, then updated via direct DOM in addToScreening() -->
+                                <button @click="addToScreening(a, $event)"
+                                    class="w-full py-2.5 px-4 rounded-lg text-sm font-semibold transition-all" :style="a.in_pipeline
+                                        ? 'background:#d1fae5;color:#065f46;border:2px solid #6ee7b7;cursor:default;opacity:.8'
+                                        : 'background:#4f46e5;color:#fff;border:2px solid #4338ca;cursor:pointer'"
+                                    :disabled="a.in_pipeline"
+                                    x-text="a.in_pipeline ? '\u2713 Already in Pipeline' : 'Select for Screening'">
+                                </button>
+                            </template>
+
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+            </div>
+
+        </template>
+
+
+
+
+        <!-- ============== JOB DESCRIPTION TAB ============== -->
+        <div x-show="activeTab === 'jd'" x-transition>
+            <div class="bg-white shadow rounded-xl overflow-hidden">
+                <!-- <div class="px-6 py-5 border-b border-gray-100">
+                <h3 class="text-lg font-semibold text-gray-900">Enhanced Job Description</h3>
+            </div> -->
+                <!-- Enhanced Content -->
+                <div x-show="job.enhanced_jd && job.enhanced_jd.role_overview" class="px-6 py-6">
+                    <div class="prose max-w-none text-gray-900">
+                        <h4 class="text-lg font-semibold">Role Overview</h4>
+                        <p x-text="job.enhanced_jd.role_overview" class="text-sm"></p>
+
+                        <template
+                            x-if="job.enhanced_jd.key_responsibilities && job.enhanced_jd.key_responsibilities.length">
+                            <div>
+                                <h4 class="text-lg font-semibold mt-6">Key Responsibilities</h4>
+                                <ul class="list-disc pl-5">
+                                    <template x-for="item in job.enhanced_jd.key_responsibilities" :key="item">
+                                        <li x-text="item"></li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </template>
+
+                        <template x-if="job.enhanced_jd.required_skills">
+                            <div>
+                                <h4 class="text-lg font-semibold mt-6">Required Skills</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div x-show="job.enhanced_jd.required_skills.technical">
+                                        <h5 class="font-medium text-gray-700">Technical</h5>
+                                        <template
+                                            x-for="(skills, category) in job.enhanced_jd.required_skills.technical"
+                                            :key="category">
+                                            <div class="mt-2">
+                                                <span class="text-sm font-medium text-gray-600 capitalize"
+                                                    x-text="category.replace('_', ' ') + ':'"></span>
+                                                <span class="text-sm text-gray-500"
+                                                    x-text="Array.isArray(skills) ? skills.join(', ') : skills"></span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <div x-show="job.enhanced_jd.required_skills.soft_skills">
+                                        <h5 class="font-medium text-gray-700">Soft Skills</h5>
+                                        <ul class="list-disc pl-5 text-sm text-gray-500">
+                                            <template x-for="skill in job.enhanced_jd.required_skills.soft_skills"
+                                                :key="skill">
+                                                <li x-text="skill"></li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="job.enhanced_jd.qualifications">
+                            <div>
+                                <h4 class="text-lg font-semibold mt-6">Qualifications</h4>
+                                <template x-if="job.enhanced_jd.qualifications.must_have">
+                                    <div>
+                                        <h5 class="font-medium text-gray-700 mt-2">Must Have</h5>
+                                        <ul class="list-disc pl-5 text-sm text-gray-500">
+                                            <template x-for="q in job.enhanced_jd.qualifications.must_have" :key="q">
+                                                <li x-text="q"></li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </template>
+                                <template x-if="job.enhanced_jd.qualifications.nice_to_have">
+                                    <div>
+                                        <h5 class="font-medium text-gray-700 mt-2">Nice to Have</h5>
+                                        <ul class="list-disc pl-5 text-sm text-gray-500">
+                                            <template x-for="q in job.enhanced_jd.qualifications.nice_to_have" :key="q">
+                                                <li x-text="q"></li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <!-- Fallback: raw JD -->
+                <div x-show="!(job.enhanced_jd && job.enhanced_jd.role_overview) && job.original_jd"
+                    class="px-6 py-6 whitespace-pre-wrap text-sm text-gray-700" x-text="job.original_jd"></div>
+                <!-- No content -->
+                <div x-show="!(job.enhanced_jd && job.enhanced_jd.role_overview) && !job.original_jd"
+                    class="px-6 py-6 text-sm text-gray-500 italic">No job description available.</div>
+            </div>
+        </div>
+
+        <!-- ============== UPLOAD / SELECT MODAL ============== -->
+        <div x-show="showUploadModal" class="fixed z-10 inset-0 overflow-y-auto" style="display: none;">
+            <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+                <div class="fixed inset-0 transition-opacity" aria-hidden="true" @click="closeAnalyzeModal()">
+                    <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+                </div>
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6"
+                    x-data="{ mode: 'upload', search: '' }">
+                    <div>
+                        <h3 class="text-lg leading-6 font-medium text-gray-900">Analyze Candidate</h3>
+
+                        <!-- Bulk Toggle -->
+                        <div class="mt-3 flex items-center">
+                            <label class="text-sm text-gray-600 mr-3">Bulk Upload</label>
+                            <button type="button"
+                                @click="bulkMode = !bulkMode; if(bulkMode) { bulkFiles = []; bulkCandidateIds = []; bulkAnalyzeError = ''; }"
+                                :class="bulkMode ? 'bg-primary' : 'bg-gray-200'"
+                                class="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none">
+                                <span :class="bulkMode ? 'translate-x-4' : 'translate-x-0'"
+                                    class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"></span>
+                            </button>
+                        </div>
+
+                        <!-- Modal Tabs -->
+                        <div class="mt-3 border-b border-gray-200">
+                            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                                <a @click.prevent="mode = 'upload'"
+                                    :class="mode === 'upload' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                                    class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm cursor-pointer">
+                                    Upload Resume
+                                </a>
+                                <a @click.prevent="mode = 'select'; if(!allCandidates.length) fetchAllCandidates()"
+                                    :class="mode === 'select' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                                    class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm cursor-pointer">
+                                    Select Existing
+                                </a>
+                            </nav>
+                        </div>
+
+                        <!-- ===== Upload Panel: SINGLE mode ===== -->
+                        <div x-show="mode === 'upload' && !bulkMode" class="mt-4">
+                            <p class="text-sm text-gray-500">Upload a PDF/DOCX resume to analyze against this JD.</p>
+                            <form class="mt-4 space-y-4" @submit.prevent="handleUpload">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">Resume File</label>
+                                    <input type="file" x-ref="resumeFile" required
+                                        class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-white hover:file:bg-indigo-700">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">Candidate Email
+                                        (Optional)</label>
+                                    <input type="email" x-model="candidateEmail"
+                                        class="mt-1 shadow-sm focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md p-2 border">
+                                </div>
+                                <div class="mt-5 sm:mt-6">
+                                    <button type="submit" :disabled="uploading"
+                                        class="w-full inline-flex justify-center items-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-indigo-700 focus:outline-none disabled:opacity-50">
+                                        <svg x-show="uploading" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+                                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                            </path>
+                                        </svg>
+                                        <span x-show="uploading">Analyzing... (This may take 30s)</span>
+                                        <span x-show="!uploading">Start Analysis</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- ===== Upload Panel: BULK mode ===== -->
+                        <div x-show="mode === 'upload' && bulkMode" class="mt-4">
+                            <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 mb-4">
+                                <p class="text-xs text-indigo-700 font-medium">Upload up to 10 files (or 1 ZIP) — Max 1MB each — PDF, DOC, DOCX only</p>
+                            </div>
+
+                            <!-- Drop Zone -->
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-primary hover:bg-indigo-50/30 transition-all cursor-pointer"
+                                @dragover.prevent="isDragging = true" @dragleave="isDragging = false"
+                                @drop.prevent="handleBulkDrop($event)"
+                                :class="isDragging ? 'border-primary bg-indigo-50/30' : ''"
+                                @click="$refs.bulkFileInput.click()">
+                                <svg class="w-10 h-10 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                                <p class="text-sm text-gray-600">Drag and drop files here, or <span
+                                        class="text-primary font-medium">browse</span></p>
+                                <input type="file" x-ref="bulkFileInput" @change="handleBulkFileSelect($event)" multiple
+                                    accept=".pdf,.doc,.docx,.zip" class="hidden">
+                            </div>
+
+                            <!-- File List -->
+                            <div x-show="bulkFiles.length > 0" class="mt-4 max-h-40 overflow-y-auto space-y-2">
+                                <template x-for="(file, index) in bulkFiles" :key="index">
+                                    <div class="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                                        <div class="flex items-center space-x-2 min-w-0">
+                                            <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none"
+                                                stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                            <span class="text-sm text-gray-700 truncate" x-text="file.name"></span>
+                                            <span class="text-xs text-gray-400 flex-shrink-0"
+                                                x-text="(file.size / 1024 / 1024).toFixed(2) + ' MB'"></span>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <span x-show="file._error" class="text-xs text-red-500"
+                                                x-text="file._error"></span>
+                                            <button @click="removeBulkFile(index)"
+                                                class="text-gray-400 hover:text-red-500">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                    viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <p x-show="bulkAnalyzeError" class="text-sm text-red-600 mt-3" x-text="bulkAnalyzeError">
+                            </p>
+
+                            <div class="mt-5 flex justify-end space-x-3">
+                                <button @click="closeAnalyzeModal()"
+                                    class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                                <button @click="submitBulkUpload()"
+                                    :disabled="bulkFiles.length === 0 || bulkUploading || hasBulkErrors()"
+                                    class="px-5 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                                    <span x-show="!bulkUploading"
+                                        x-text="'Upload & Analyze ' + bulkFiles.length + ' file(s)'"></span>
+                                    <span x-show="bulkUploading" class="flex items-center">
+                                        <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none"
+                                            viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                stroke-width="4" />
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                        </svg>
+                                        Uploading & Analyzing...
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ===== Select Panel: SINGLE mode ===== -->
+                        <div x-show="mode === 'select' && !bulkMode" class="mt-4">
+                            <input type="text" x-model="search" placeholder="Search candidates..."
+                                class="mb-4 shadow-sm focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md p-2 border">
+                            <div class="max-h-60 overflow-y-auto">
+                                <ul class="divide-y divide-gray-200">
+                                    <template x-for="c in filteredCandidates(search)" :key="c.id">
+                                        <li
+                                            :class="inProgressCandidateIds[c.id] ? 'bg-amber-50/50' : ''"
+                                            class="py-3 flex justify-between items-center hover:bg-gray-50 px-2 rounded">
+                                            <div class="flex items-center gap-2">
+                                                <div>
+                                                    <div style="display: flex; gap: 8px;">
+                                                        <p class="text-sm font-medium text-gray-900"
+                                                            :class="inProgressCandidateIds[c.id] ? 'text-amber-800' : ''"
+                                                            x-text="c.first_name + ' ' + c.last_name"></p>
+                                                        <!-- Already analyzed badge -->
+                                                        <span x-show="isAlreadyAnalyzed(c.id) && !inProgressCandidateIds[c.id]"
+                                                            class="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                                            Analyzed
+                                                        </span>
+                                                        <!-- In-progress badge -->
+                                                        <span x-show="inProgressCandidateIds[c.id]"
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                                                            <svg class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                                                            Analyzing...
+                                                        </span>
+                                                    </div>
+                                                    <p class="text-xs text-gray-500" x-text="c.email"></p>
+                                                </div>
+                                            </div>
+                                            <!-- "View" → direct <a> link for already-analyzed candidates -->
+                                            <a x-show="isAlreadyAnalyzed(c.id) && !inProgressCandidateIds[c.id]"
+                                                :href="'/analysis/' + analyses.find(a => a.candidate_id === c.id)?.id"
+                                                class="inline-flex items-center text-xs font-semibold px-3 py-1 rounded"
+                                                style="background:#d1fae5;color:#065f46;text-decoration:none">
+                                                View
+                                            </a>
+                                            <!-- "Track" → link to import page for in-progress candidates -->
+                                            <a x-show="inProgressCandidateIds[c.id]"
+                                                :href="'/import/' + inProgressCandidateIds[c.id]"
+                                                class="inline-flex items-center text-xs font-semibold px-3 py-1 rounded"
+                                                style="background:#fef3c7;color:#92400e;text-decoration:none;border:1px solid #fcd34d">
+                                                Track →
+                                            </a>
+                                            <!-- "Select / Analyzing..." → button for un-analyzed candidates -->
+                                            <button x-show="!isAlreadyAnalyzed(c.id) && !inProgressCandidateIds[c.id]" @click="analyzeExisting(c.id)"
+                                                :disabled="uploading || analyzingCandidateId === c.id"
+                                                class="inline-flex items-center text-xs text-primary font-semibold hover:text-indigo-900 bg-indigo-50 px-3 py-1 rounded disabled:opacity-50 disabled:cursor-not-allowed">
+                                                <svg x-show="analyzingCandidateId === c.id"
+                                                    class="animate-spin -ml-1 mr-2 h-3 w-3 text-primary"
+                                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10"
+                                                        stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor"
+                                                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                                                    </path>
+                                                </svg>
+                                                <span
+                                                    x-text="analyzingCandidateId === c.id ? 'Analyzing...' : 'Select'"></span>
+                                            </button>
+                                        </li>
+                                    </template>
+                                </ul>
+                                <p x-show="!allCandidates.length" class="text-sm text-gray-500 text-center">Loading
+                                    candidates...</p>
+                            </div>
+                        </div>
+
+                        <!-- ===== Select Panel: BULK mode ===== -->
+                        <div x-show="mode === 'select' && bulkMode" class="mt-4">
+                            <p class="text-sm font-medium text-gray-900 mb-2">Select Candidates (<span
+                                    x-text="bulkCandidateIds.length"></span> selected)</p>
+                            <input type="text" x-model="search" placeholder="Search candidates..."
+                                class="mb-3 shadow-sm focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md p-2 border">
+                            <div class="border border-gray-200 rounded-lg max-h-60 overflow-y-auto">
+                                <template x-for="c in unanalyzedCandidates(search)" :key="c.id">
+                                    <label
+                                        class="flex items-center px-3 py-2.5 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0">
+                                        <input type="checkbox" :value="c.id" x-model="bulkCandidateIds"
+                                            class="rounded border-gray-300 text-primary focus:ring-primary mr-3">
+                                        <span class="text-sm font-medium text-gray-900"
+                                            x-text="c.first_name + ' ' + c.last_name"></span>
+                                        <span class="text-xs text-gray-400 ml-auto" x-text="c.email || ''"></span>
+                                    </label>
+                                </template>
+                                <p x-show="!allCandidates.length" class="text-sm text-gray-500 text-center p-3">Loading
+                                    candidates...</p>
+                                <p x-show="allCandidates.length > 0 && unanalyzedCandidates(search).length === 0"
+                                    class="text-sm text-gray-400 italic text-center p-4">All candidates have been
+                                    analyzed for this job.</p>
+                            </div>
+                            <p x-show="analyses.length > 0 || Object.keys(inProgressCandidateIds).length > 0" class="text-xs text-gray-400 mt-2 italic"
+                                x-text="(analyses.length + Object.keys(inProgressCandidateIds).length) + ' analyzed/in-progress candidate(s) hidden'"></p>
+
+                            <p x-show="bulkAnalyzeError" class="text-sm text-red-600 mt-3" x-text="bulkAnalyzeError">
+                            </p>
+
+                            <div class="mt-4 flex justify-end space-x-3">
+                                <button @click="closeAnalyzeModal()"
+                                    class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
+                                <button @click="submitBulkAnalyze()"
+                                    :disabled="bulkCandidateIds.length === 0 || bulkAnalyzing"
+                                    class="px-5 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                                    <span x-show="!bulkAnalyzing"
+                                        x-text="'Analyze ' + bulkCandidateIds.length + ' candidate(s)'"></span>
+                                    <span x-show="bulkAnalyzing" class="flex items-center">
+                                        <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none"
+                                            viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                                stroke-width="4" />
+                                            <path class="opacity-75" fill="currentColor"
+                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                        </svg>
+                                        Starting...
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========== JOB DESCRIPTION TAB ========== -->
+    <div x-show="activeTab === 'jd'" x-transition>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 px-8 py-6">
+
+            <!-- Enhanced JD -->
+            <template x-if="job.enhanced_jd && job.enhanced_jd.role_overview">
+                <div class="prose max-w-none text-gray-800">
+                    <h4 class="text-lg font-bold text-gray-900">Role Overview</h4>
+                    <p x-text="job.enhanced_jd.role_overview" class="text-sm"></p>
+
+                    <template
+                        x-if="job.enhanced_jd.key_responsibilities && job.enhanced_jd.key_responsibilities.length">
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mt-6">Key Responsibilities</h4>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <template x-for="item in job.enhanced_jd.key_responsibilities" :key="item">
+                                    <li class="text-sm text-gray-700" x-text="item"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+
+                    <template x-if="job.enhanced_jd.required_skills">
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mt-6">Required Skills</h4>
+                            <template x-if="Array.isArray(job.enhanced_jd.required_skills)">
+                                <ul class="list-disc pl-5 space-y-1">
+                                    <template x-for="skill in job.enhanced_jd.required_skills" :key="skill">
+                                        <li class="text-sm text-gray-700" x-text="skill"></li>
+                                    </template>
+                                </ul>
+                            </template>
+                            <template x-if="!Array.isArray(job.enhanced_jd.required_skills)">
+                                <div>
+                                    <template x-if="job.enhanced_jd.required_skills.technical">
+                                        <div>
+                                            <p class="font-semibold text-sm mt-3 mb-1">Technical</p>
+                                            <ul class="list-disc pl-5 space-y-1">
+                                                <template x-for="s in job.enhanced_jd.required_skills.technical"
+                                                    :key="s">
+                                                    <li class="text-sm text-gray-700" x-text="s"></li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                    <template x-if="job.enhanced_jd.required_skills.soft">
+                                        <div>
+                                            <p class="font-semibold text-sm mt-3 mb-1">Soft Skills</p>
+                                            <ul class="list-disc pl-5 space-y-1">
+                                                <template x-for="s in job.enhanced_jd.required_skills.soft" :key="s">
+                                                    <li class="text-sm text-gray-700" x-text="s"></li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template x-if="job.enhanced_jd.qualifications">
+                        <div>
+                            <h4 class="text-lg font-bold text-gray-900 mt-6">Qualifications</h4>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <template x-for="q in job.enhanced_jd.qualifications" :key="q">
+                                    <li class="text-sm text-gray-700" x-text="q"></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+                </div>
+            </template>
+
+            <!-- Fallback: raw JD -->
+            <template x-if="!job.enhanced_jd || !job.enhanced_jd.role_overview">
+                <div>
+                    <p x-show="job.original_jd" class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed"
+                        x-text="job.original_jd"></p>
+                    <p x-show="!job.original_jd" class="text-sm text-gray-400 italic">No job description available.
+                    </p>
+                </div>
+            </template>
+        </div>
+    </div>
+
+
+    <!-- ============== EDIT REQUIREMENT MODAL ============== -->
+    <template x-if="showEditReqModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center" style="margin-top:0;"
+            @keydown.escape.window="showEditReqModal = false">
+            <div class="absolute inset-0 bg-black/40" @click="showEditReqModal = false"></div>
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6"
+                x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95"
+                x-transition:enter-end="opacity-100 scale-100">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">Edit Requirement</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Job Title</label>
+                        <input type="text" x-model="editReq.title"
+                            class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1 block">Company Name</label>
+                        <input type="text" x-model="editReq.company"
+                            class="w-full text-sm border border-gray-200 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 outline-none transition-colors">
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-600 mb-1.5 block">Assign Interviewers</label>
+                        <div x-data="{ iSearch: '' }">
+                            <input type="text" x-model="iSearch" placeholder="Search interviewers…"
+                                class="w-full text-xs border border-gray-200 rounded-lg px-3 py-2 mb-2 focus:ring-1 focus:ring-indigo-300 focus:border-indigo-400 outline-none">
+                            <div class="max-h-44 overflow-y-auto border border-gray-200 rounded-lg p-1.5 space-y-0.5">
+                                <template
+                                    x-for="iv in allInterviewers.filter(i => !iSearch || i.name.toLowerCase().includes(iSearch.toLowerCase()))"
+                                    :key="iv.id">
+                                    <label
+                                        class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-gray-50 cursor-pointer text-sm transition-colors">
+                                        <div class="flex items-center gap-2.5">
+                                            <input type="checkbox" :value="String(iv.id)"
+                                                x-model="editReq.interviewer_ids"
+                                                class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                            <span
+                                                class="w-6 h-6 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-[9px] font-bold shrink-0"
+                                                x-text="iv.name?.[0] || '?'"></span>
+                                            <span x-text="iv.name" class="truncate font-medium text-gray-800"></span>
+                                        </div>
+                                        <span x-show="editReq.interviewer_ids.includes(String(iv.id))"
+                                            class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">Assigned</span>
+                                    </label>
+                                </template>
+                                <p x-show="allInterviewers.length === 0"
+                                    class="text-xs text-gray-400 italic px-2 py-3 text-center">No interviewers in
+                                    organization</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2 mt-5">
+                    <button @click="showEditReqModal = false"
+                        class="flex-1 px-4 py-2.5 text-sm font-semibold text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                        Cancel
+                    </button>
+                    <button @click="saveEditReq()" :disabled="editReqSaving"
+                        class="flex-1 px-4 py-2.5 text-sm font-semibold text-white rounded-lg transition-all hover:opacity-90 disabled:opacity-50"
+                        style="background:#4f46e5">
+                        <span x-show="!editReqSaving">Save Changes</span>
+                        <span x-show="editReqSaving">Saving…</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+
+    <script>
+        function jobDetail() {
+            return {
+                jobId: window.location.pathname.split('/').pop(),
+                job: {},
+                analyses: [],
+                pipelineStats: { total: 0, hired: 0, rejected: 0 },
+                activeTab: 'overview',
+                scoreFilter: 'all',
+                sortDir: 'desc',
+                sortField: 'overall_score',
+                expandedAnalysisId: null,
+                showUploadModal: false,
+                uploading: false,
+                analyzingCandidateId: null,
+                generatingQuestionsId: null,
+                candidateEmail: '',
+                allCandidates: [],
+                tableSearch: '',
+                dateFrom: '',
+                dateTo: '',
+                filterAnalyzedBy: '',
+
+                // Bulk mode (inside Analyze Candidate modal)
+                bulkMode: false,
+                bulkCandidateIds: [],
+                bulkFiles: [],
+                isDragging: false,
+                bulkUploading: false,
+                bulkAnalyzing: false,
+                bulkAnalyzeError: '',
+
+                // Edit requirement
+                showEditReqModal: false,
+                editReqSaving: false,
+                editReq: { title: '', company: '', interviewer_ids: [] },
+                allInterviewers: [],
+                jobInterviewers: [],
+
+                // Comparison mode
+                selectedCandidates: [],
+                showCompareModal: false,
+                inPipelineIds: [],
+                screeningLoadingId: null,
+                // Tracks candidates whose analysis is currently in the queue/processing
+                inProgressCandidateIds: {},   // { candidateId: bulk_job_id }
+
+                get selectedAnalyses() {
+                    return this.selectedCandidates
+                        .map(id => this.analyses.find(a => a.id === id))
+                        .filter(Boolean);
+                },
+
+                get bestCandidateId() {
+                    if (!this.selectedAnalyses.length) return null;
+                    const best = [...this.selectedAnalyses].sort((a, b) => b.overall_score - a.overall_score)[0];
+                    return best.overall_score >= 70 ? best.id : null;
+                },
+
+                toggleCandidateSelect(id) {
+                    const idx = this.selectedCandidates.indexOf(id);
+                    if (idx > -1) {
+                        this.selectedCandidates.splice(idx, 1);
+                    } else if (this.selectedCandidates.length < 5) {
+                        this.selectedCandidates.push(id);
+                    }
+                },
+
+                async addToScreening(analysis, event) {
+                    const btn = event.currentTarget;
+                    if (btn.disabled) return;
+
+                    // --- LOADING state: direct DOM, no Alpine reactivity needed ---
+                    btn.disabled = true;
+                    btn.style = 'background:#6366f1;color:#fff;border:2px solid #4338ca;opacity:.65;cursor:wait;width:100%;padding:.625rem 1rem;border-radius:.5rem;font-size:.875rem;font-weight:600;transition:all .15s';
+                    btn.textContent = 'Adding\u2026';
+
+                    try {
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}/pipeline/applications/`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                candidate_id: analysis.candidate_id,
+                                analysis_id: analysis.id
+                            })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok || res.status === 200 || res.status === 201) {
+                            // --- SUCCESS state: green, permanently disabled ---
+                            btn.style = 'background:#d1fae5;color:#065f46;border:2px solid #6ee7b7;opacity:.85;cursor:default;width:100%;padding:.625rem 1rem;border-radius:.5rem;font-size:.875rem;font-weight:600;transition:all .15s';
+                            btn.textContent = '\u2713 Already in Pipeline';
+                        } else {
+                            // --- ERROR: restore original state ---
+                            btn.disabled = false;
+                            btn.style = 'background:#4f46e5;color:#fff;border:2px solid #4338ca;cursor:pointer;width:100%;padding:.625rem 1rem;border-radius:.5rem;font-size:.875rem;font-weight:600;transition:all .15s';
+                            btn.textContent = 'Select for Screening';
+                            alert('Could not add to screening: ' + (data.error || res.statusText));
+                        }
+                    } catch (e) {
+                        console.error('addToScreening error:', e);
+                        btn.disabled = false;
+                        btn.style = 'background:#4f46e5;color:#fff;border:2px solid #4338ca;cursor:pointer;width:100%;padding:.625rem 1rem;border-radius:.5rem;font-size:.875rem;font-weight:600;transition:all .15s';
+                        btn.textContent = 'Select for Screening';
+                        alert('An error occurred while adding to screening.');
+                    }
+                },
+
+
+                getScoreBadgeClass(score) {
+                    if (!score) return '';
+                    if (score >= 70) return 'bg-emerald-100 text-emerald-800';
+                    if (score >= 60) return 'bg-yellow-100 text-yellow-800';
+                    if (score >= 45) return 'bg-orange-100 text-orange-800';
+                    return 'bg-red-100 text-red-800';
+                },
+
+                // Computed-like properties
+                get avgScore() {
+                    if (!this.analyses.length) return 0;
+                    const sum = this.analyses.reduce((acc, a) => acc + a.overall_score, 0);
+                    return Math.round(sum / this.analyses.length);
+                },
+
+                get topCandidate() {
+                    if (!this.analyses.length) return null;
+                    const eligible = this.analyses.filter(a => a.overall_score >= 70);
+                    if (!eligible.length) return null;
+                    return [...eligible].sort((a, b) => b.overall_score - a.overall_score)[0];
+                },
+
+                get analyzerNames() {
+                    const names = this.analyses
+                        .map(a => a.analyzed_by_name)
+                        .filter(n => n && n.trim());
+                    return [...new Set(names)].sort();
+                },
+
+                async init() {
+                    await this.fetchJob();
+                    await this.fetchAnalyses();
+                    await this.fetchAllCandidates();
+                    this.fetchPipelineStats();
+                    this.fetchAllInterviewers();
+                    this.fetchJobInterviewers();
+
+                    // Deep link to specific analysis
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const linkedAnalysisId = urlParams.get('analysis_id');
+                    if (linkedAnalysisId) {
+                        this.activeTab = 'overview';
+                        this.$nextTick(() => {
+                            this.expandedAnalysisId = linkedAnalysisId;
+                        });
+                    }
+                },
+
+                async fetchJob() {
+                    try {
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}`);
+                        const data = await res.json();
+                        this.job = data.data;
+                    } catch (e) { console.error(e); }
+                },
+
+                async fetchAnalyses() {
+                    try {
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}/analyses`);
+                        const data = await res.json();
+                        this.analyses = data.data;
+                        // Restore in-progress state from server (survives page refresh)
+                        if (data.in_progress && Object.keys(data.in_progress).length > 0) {
+                            this.inProgressCandidateIds = { ...this.inProgressCandidateIds, ...data.in_progress };
+                            // Start polling for each in-progress candidate
+                            for (const candidateId of Object.keys(data.in_progress)) {
+                                this._pollForNewAnalysis(candidateId);
+                            }
+                        }
+                    } catch (e) { console.error(e); }
+                },
+
+                async fetchPipelineStats() {
+                    try {
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}/pipeline/`);
+                        const data = await res.json();
+                        if (data.status !== 'success') return;
+                        let total = 0, hired = 0, rejected = 0;
+                        for (const stage of data.data.stages) {
+                            const count = stage.applications?.length || 0;
+                            total += count;
+                            const nameLower = (stage.name || '').toLowerCase();
+                            if (nameLower.includes('hired') || nameLower.includes('offer accepted')) {
+                                hired += count;
+                            } else if (nameLower.includes('reject') || nameLower.includes('declined')) {
+                                rejected += count;
+                            }
+                        }
+                        this.pipelineStats = { total, hired, rejected };
+                    } catch (e) { console.error('Pipeline stats error', e); }
+                },
+
+                async fetchAllCandidates() {
+                    try {
+                        const res = await fetch('/api/v1/candidates');
+                        const data = await res.json();
+                        this.allCandidates = data.data;
+                    } catch (e) { console.error(e); }
+                },
+
+                // Score filter logic
+                matchesFilter(score, filter) {
+                    switch (filter) {
+                        case '70+': return score >= 70;
+                        case '60-69': return score >= 60 && score < 70;
+                        case '45-59': return score >= 45 && score < 60;
+                        case '<45': return score < 45;
+                        default: return true;
+                    }
+                },
+
+                countByFilter(filter) {
+                    return this.analyses.filter(a => this.matchesFilter(a.overall_score, filter)).length;
+                },
+
+                filteredAnalyses() {
+                    const sf = this.sortField;
+                    let list = this.analyses.filter(a => {
+                        // Score filter
+                        if (!this.matchesFilter(a.overall_score, this.scoreFilter)) return false;
+
+                        // Date range filter
+                        if (this.dateFrom || this.dateTo) {
+                            const date = a.created_at ? new Date(a.created_at) : null;
+                            if (!date) return false;
+                            const dayStart = d => new Date(d + 'T00:00:00');
+                            const dayEnd = d => new Date(d + 'T23:59:59');
+                            if (this.dateFrom && date < dayStart(this.dateFrom)) return false;
+                            if (this.dateTo && date > dayEnd(this.dateTo)) return false;
+                        }
+
+                        // Analyzed by filter
+                        if (this.filterAnalyzedBy && a.analyzed_by_name !== this.filterAnalyzedBy) return false;
+
+                        // Search filter (name + email)
+                        if (this.tableSearch) {
+                            const q = this.tableSearch.toLowerCase();
+                            const inName = (a.candidate_name || '').toLowerCase().includes(q);
+                            const inEmail = (a.candidate_email || '').toLowerCase().includes(q);
+                            if (!inName && !inEmail) return false;
+                        }
+
+                        return true;
+                    });
+                    // Sort by active field
+                    list.sort((a, b) => {
+                        let va, vb;
+                        if (sf === 'overall_score') {
+                            va = a.overall_score || 0;
+                            vb = b.overall_score || 0;
+                        } else {
+                            va = a.full_result?.[sf] ?? 0;
+                            vb = b.full_result?.[sf] ?? 0;
+                        }
+                        return this.sortDir === 'desc' ? vb - va : va - vb;
+                    });
+                    return list;
+                },
+
+                setSortField(field) {
+                    if (this.sortField === field) {
+                        this.sortDir = this.sortDir === 'desc' ? 'asc' : 'desc';
+                    } else {
+                        this.sortField = field;
+                        this.sortDir = 'desc';
+                    }
+                },
+
+                exportCSV() {
+                    const rows = this.filteredAnalyses();
+                    const headers = ['Candidate', 'Current Role', 'Email', 'Score', 'Tech', 'Soft', 'Exp', 'Edu', 'Domain', 'Proj', 'Analyzed At', 'Analyzed By'];
+                    const csvRows = [headers.join(',')];
+                    for (const a of rows) {
+                        const fr = a.full_result || {};
+                        const row = [
+                            '"' + (a.candidate_name || '').replace(/"/g, '""') + '"',
+                            '"' + (a.candidate_current_role || '').replace(/"/g, '""') + '"',
+                            '"' + (a.candidate_email || '').replace(/"/g, '""') + '"',
+                            a.overall_score || 0,
+                            fr.technical_skills_score != null ? fr.technical_skills_score * 10 : '',
+                            fr.soft_skills_score != null ? fr.soft_skills_score * 10 : '',
+                            fr.experience_score != null ? fr.experience_score * 10 : '',
+                            fr.education_score != null ? fr.education_score * 10 : '',
+                            fr.domain_knowledge_score != null ? fr.domain_knowledge_score * 10 : '',
+                            fr.project_relevance_score != null ? fr.project_relevance_score * 10 : '',
+                            a.created_at ? new Date(a.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
+                            '"' + (a.analyzed_by_name || '').replace(/"/g, '""') + '"'
+                        ];
+                        csvRows.push(row.join(','));
+                    }
+                    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = (this.job.title || 'analyses').replace(/[^a-zA-Z0-9]/g, '_') + '_analyses.csv';
+                    link.click();
+                    URL.revokeObjectURL(url);
+                },
+
+                clearFilters() {
+                    this.scoreFilter = 'all';
+                    this.dateFrom = '';
+                    this.dateTo = '';
+                    this.filterAnalyzedBy = '';
+                    this.tableSearch = '';
+                },
+
+                filteredCandidates(search) {
+                    if (!search) return this.allCandidates.slice(0, 50);
+                    const lower = search.toLowerCase();
+                    return this.allCandidates.filter(c =>
+                        (c.first_name + ' ' + c.last_name).toLowerCase().includes(lower) ||
+                        (c.email || '').toLowerCase().includes(lower)
+                    ).slice(0, 50);
+                },
+
+                unanalyzedCandidates(search) {
+                    // For bulk select mode: only show candidates NOT yet analyzed AND not in-progress
+                    const analyzedIds = new Set(this.analyses.map(a => a.candidate_id));
+                    const inProgressIds = new Set(Object.keys(this.inProgressCandidateIds));
+                    let list = this.allCandidates.filter(c => !analyzedIds.has(c.id) && !inProgressIds.has(c.id));
+                    if (search) {
+                        const lower = search.toLowerCase();
+                        list = list.filter(c =>
+                            (c.first_name + ' ' + c.last_name).toLowerCase().includes(lower) ||
+                            (c.email || '').toLowerCase().includes(lower)
+                        );
+                    }
+                    return list.slice(0, 50);
+                },
+
+                async handleUpload() {
+                    this.uploading = true;
+                    const file = this.$refs.resumeFile.files[0];
+                    const formData = new FormData();
+                    formData.append('resume_file', file);
+                    if (this.candidateEmail) formData.append('candidate_email', this.candidateEmail);
+
+                    try {
+                        const uploadRes = await fetch('/api/v1/candidates/resume', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const uploadData = await uploadRes.json();
+                        if (!uploadRes.ok) throw new Error(uploadData.error);
+                        await this.performAnalysis(uploadData.data.candidate_id, uploadData.data.name);
+                    } catch (e) {
+                        alert('Upload/Analysis failed: ' + e.message);
+                    } finally {
+                        this.uploading = false;
+                    }
+                },
+
+                isAlreadyAnalyzed(candidateId) {
+                    return this.analyses.some(a => a.candidate_id === candidateId);
+                },
+
+                async analyzeExisting(candidateId) {
+                    this.uploading = true;
+                    this.analyzingCandidateId = candidateId;
+                    const candidate = this.allCandidates.find(c => c.id === candidateId);
+                    const name = candidate ? `${candidate.first_name} ${candidate.last_name}` : 'Unknown';
+
+                    try {
+                        const analyzeRes = await fetch('/api/v1/analyses', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ job_id: this.jobId, candidate_id: candidateId })
+                        });
+                        const analyzeData = await analyzeRes.json();
+
+                        if (analyzeRes.status === 409) {
+                            // Already analyzed or currently in-progress
+                            if (analyzeData.status === 'already_analyzed') {
+                                // Redirect to existing analysis
+                                window.location.href = '/analysis/' + analyzeData.data.analysis_id;
+                            } else if (analyzeData.status === 'in_progress') {
+                                // Mark as in-progress in the UI without starting a new job
+                                this.inProgressCandidateIds = {
+                                    ...this.inProgressCandidateIds,
+                                    [candidateId]: analyzeData.data.bulk_job_id
+                                };
+                                this.showUploadModal = false;
+                                this._showToast(
+                                    `Analysis for ${name} is already running`,
+                                    `<a href="/import/${analyzeData.data.bulk_job_id}" class="underline font-semibold">Track ${analyzeData.data.job_code} →</a>`,
+                                    'amber'
+                                );
+                                this._pollForNewAnalysis(candidateId);
+                            }
+                            return;
+                        }
+
+                        if (!analyzeRes.ok) throw new Error(analyzeData.error);
+
+                        // Track as in-progress so the list updates immediately
+                        this.inProgressCandidateIds = {
+                            ...this.inProgressCandidateIds,
+                            [candidateId]: analyzeData.data.bulk_job_id
+                        };
+                        this.showUploadModal = false;
+                        this.activeTab = 'overview';
+                        this._showToast(
+                            `Analysis started for ${name}`,
+                            `Processing in background. <a href="/import/${analyzeData.data.bulk_job_id}" class="underline font-semibold">Track ${analyzeData.data.job_code} →</a>`,
+                            'indigo'
+                        );
+                        this._pollForNewAnalysis(candidateId);
+
+                    } catch (e) {
+                        alert('Analysis failed: ' + e.message);
+                    } finally {
+                        this.uploading = false;
+                        this.analyzingCandidateId = null;
+                    }
+                },
+
+                _showToast(title, bodyHtml, color = 'indigo') {
+                    const colors = {
+                        indigo: { bg: '#eef2ff', border: '#c7d2fe', title: '#3730a3', body: '#4338ca' },
+                        amber:  { bg: '#fffbeb', border: '#fcd34d', title: '#92400e', body: '#b45309' },
+                    };
+                    const c = colors[color] || colors.indigo;
+                    const toast = document.createElement('div');
+                    toast.style.cssText = `position:fixed;top:20px;right:20px;z-index:9999;max-width:360px;background:${c.bg};border:1px solid ${c.border};border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.1);padding:16px;`;
+                    toast.innerHTML = `
+                        <p style="font-size:14px;font-weight:600;color:${c.title};margin:0 0 4px">${title}</p>
+                        <p style="font-size:12px;color:${c.body};margin:0">${bodyHtml}</p>`;
+                    document.body.appendChild(toast);
+                    setTimeout(() => toast.remove(), 9000);
+                },
+
+                async _pollForNewAnalysis(candidateId) {
+                    // Poll every 5s to check if the background analysis is done
+                    const poll = setInterval(async () => {
+                        try {
+                            const res = await fetch(`/api/v1/jobs/${this.jobId}/analyses`);
+                            const data = await res.json();
+                            const found = data.data.find(a => a.candidate_id === candidateId);
+                            if (found) {
+                                this.analyses = data.data;
+                                // Remove from in-progress map
+                                const updated = { ...this.inProgressCandidateIds };
+                                delete updated[candidateId];
+                                this.inProgressCandidateIds = updated;
+                                clearInterval(poll);
+                            }
+                        } catch (e) { /* silent */ }
+                    }, 5000);
+                    // Stop polling after 3 minutes
+                    setTimeout(() => clearInterval(poll), 180000);
+                },
+
+                async generateQuestions(analysis) {
+                    if (analysis.questions_id) {
+                        window.location.href = '/interview-questions/' + analysis.questions_id;
+                        return;
+                    }
+                    this.generatingQuestionsId = analysis.id;
+                    try {
+                        const res = await fetch('/api/v1/interview-questions', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ analysis_id: analysis.id })
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            const idx = this.analyses.findIndex(a => a.id === analysis.id);
+                            if (idx !== -1) this.analyses[idx].questions_id = data.data.id;
+                            window.location.href = '/interview-questions/' + data.data.id;
+                        } else {
+                            throw new Error(data.error || 'Unknown error');
+                        }
+                    } catch (e) {
+                        alert('Generation failed: ' + e.message);
+                    } finally {
+                        this.generatingQuestionsId = null;
+                    }
+                },
+
+                initCharts(el, analysis) {
+                    this.$nextTick(() => {
+                        const result = analysis.full_result;
+                        if (!result) return;
+
+                        // Destroy existing charts to avoid duplicates
+                        const speedCanvas = el.querySelector('.speedometer-chart');
+                        if (speedCanvas) {
+                            if (speedCanvas._chart) speedCanvas._chart.destroy();
+                            const score = result.overall_score;
+                            let color = '#ef4444';
+                            if (score >= 70) color = '#10b981';
+                            else if (score >= 60) color = '#eab308';
+                            else if (score >= 45) color = '#f97316';
+
+                            speedCanvas._chart = new Chart(speedCanvas, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: ['Score', 'Remaining'],
+                                    datasets: [{
+                                        data: [score, 100 - score],
+                                        backgroundColor: [color, '#e5e7eb'],
+                                        borderWidth: 0
+                                    }]
+                                },
+                                options: {
+                                    cutout: '75%',
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { tooltip: { enabled: false }, legend: { display: false } }
+                                }
+                            });
+                        }
+
+                        const radarCanvas = el.querySelector('.radar-chart');
+                        if (radarCanvas) {
+                            if (radarCanvas._chart) radarCanvas._chart.destroy();
+                            radarCanvas._chart = new Chart(radarCanvas, {
+                                type: 'radar',
+                                data: {
+                                    labels: ['Technical', 'Soft Skills', 'Experience', 'Education', 'Domain', 'Projects'],
+                                    datasets: [{
+                                        label: 'Competency',
+                                        data: [
+                                            result.technical_skills_score || 0,
+                                            result.soft_skills_score || 0,
+                                            result.experience_score || 0,
+                                            result.education_score || 0,
+                                            result.domain_knowledge_score || 0,
+                                            result.project_relevance_score || 0
+                                        ],
+                                        backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                                        borderColor: '#4f46e5',
+                                        pointBackgroundColor: '#4f46e5',
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    scales: {
+                                        r: { min: 0, max: 10, ticks: { display: false } }
+                                    },
+                                    plugins: { legend: { display: false } }
+                                }
+                            });
+                        }
+                    });
+                },
+
+                copyToClipboard(text) {
+                    if (!text) {
+                        alert('No content available to copy.');
+                        return;
+                    }
+                    navigator.clipboard.writeText(text).then(() => {
+                        alert('Copied to clipboard!');
+                    });
+                },
+
+                async deleteJob() {
+                    if (!confirm('Are you sure you want to delete this job? All associated analyses will also be deleted.')) return;
+                    try {
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}`, { method: 'DELETE' });
+                        const json = await res.json();
+                        if (res.ok) {
+                            alert('Job deleted successfully');
+                            window.location.href = '/requirements';
+                        } else {
+                            throw new Error(json.error || 'Delete failed');
+                        }
+                    } catch (e) {
+                        alert('Error: ' + e.message);
+                    }
+                },
+
+                // ─── Edit Requirement ───
+                async fetchAllInterviewers() {
+                    try {
+                        const res = await fetch('/api/v1/interviewers/');
+                        const data = await res.json();
+                        if (data.status === 'success') this.allInterviewers = data.data;
+                    } catch (e) { console.error(e); }
+                },
+
+                async fetchJobInterviewers() {
+                    try {
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}/interviewers/`);
+                        const data = await res.json();
+                        if (data.status === 'success') this.jobInterviewers = data.data;
+                    } catch (e) { console.error(e); }
+                },
+
+                openEditReqModal() {
+                    const assignedIds = this.jobInterviewers.map(iv => String(iv.id));
+                    this.editReq = {
+                        title: this.job.title || '',
+                        company: this.job.company || '',
+                        interviewer_ids: assignedIds,
+                    };
+                    this.showEditReqModal = true;
+                },
+
+                async saveEditReq() {
+                    this.editReqSaving = true;
+                    try {
+                        // Save job title/company
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}/`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ title: this.editReq.title, company: this.editReq.company }),
+                        });
+                        const data = await res.json();
+                        if (data.status === 'success') {
+                            this.job.title = data.data.title;
+                            this.job.company = data.data.company;
+                        }
+                        // Save interviewer assignments
+                        await fetch(`/api/v1/jobs/${this.jobId}/interviewers/`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ interviewer_ids: this.editReq.interviewer_ids }),
+                        });
+                        await this.fetchJobInterviewers();
+                        this.showEditReqModal = false;
+                    } catch (e) { console.error(e); alert('Error saving'); }
+                    finally { this.editReqSaving = false; }
+                },
+
+                // Modal helpers
+                closeAnalyzeModal() {
+                    this.showUploadModal = false;
+                    this.bulkMode = false;
+                    this.bulkFiles = [];
+                    this.bulkCandidateIds = [];
+                    this.bulkAnalyzeError = '';
+                },
+
+                // Bulk file methods
+                handleBulkFileSelect(event) {
+                    this.addBulkFiles(Array.from(event.target.files));
+                    event.target.value = '';
+                },
+
+                handleBulkDrop(event) {
+                    this.isDragging = false;
+                    this.addBulkFiles(Array.from(event.dataTransfer.files));
+                },
+
+                addBulkFiles(files) {
+                    this.bulkAnalyzeError = '';
+                    const maxSize = 1 * 1024 * 1024;   // 1MB — matches backend BULK_MAX_FILE_SIZE_MB
+                    const allowed = ['pdf', 'doc', 'docx', 'zip'];
+
+                    for (const file of files) {
+                        if (this.bulkFiles.length >= 10) {
+                            this.bulkAnalyzeError = 'Maximum 10 files allowed.';
+                            break;
+                        }
+                        const ext = file.name.split('.').pop().toLowerCase();
+                        if (!allowed.includes(ext)) {
+                            file._error = 'Invalid format';
+                        } else if (ext !== 'zip' && file.size > maxSize) {
+                            file._error = 'Exceeds 1MB';
+                        }
+                        this.bulkFiles.push(file);
+                    }
+                },
+
+                removeBulkFile(index) {
+                    this.bulkFiles.splice(index, 1);
+                    this.bulkAnalyzeError = '';
+                },
+
+                hasBulkErrors() {
+                    return this.bulkFiles.some(f => f._error);
+                },
+
+                async submitBulkUpload() {
+                    if (this.hasBulkErrors()) return;
+                    this.bulkUploading = true;
+                    this.bulkAnalyzeError = '';
+
+                    const formData = new FormData();
+                    for (const file of this.bulkFiles) {
+                        formData.append('files', file);
+                    }
+                    // Include job_id so backend runs upload + analyze pipeline
+                    formData.append('job_id', this.jobId);
+
+                    try {
+                        const res = await fetch('/api/v1/bulk-jobs/candidates', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.status === 'success') {
+                            this.closeAnalyzeModal();
+                            this._showToast(data.data.message, '/import/' + data.data.bulk_job_id);
+                            // Refresh analyses after a delay to pick up new results
+                            this._pollForBulkResults(data.data.bulk_job_id);
+                        } else {
+                            this.bulkAnalyzeError = data.error || 'Upload failed';
+                        }
+                    } catch (e) {
+                        this.bulkAnalyzeError = 'Network error. Please try again.';
+                    } finally {
+                        this.bulkUploading = false;
+                    }
+                },
+
+                async submitBulkAnalyze() {
+                    this.bulkAnalyzing = true;
+                    this.bulkAnalyzeError = '';
+
+                    try {
+                        const res = await fetch('/api/v1/bulk-jobs/analyses', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                job_id: this.jobId,
+                                candidate_ids: this.bulkCandidateIds
+                            })
+                        });
+                        const data = await res.json();
+                        if (res.ok && data.status === 'success') {
+                            this.closeAnalyzeModal();
+                            this._showToast(data.data.message, '/import/' + data.data.bulk_job_id);
+                        } else {
+                            this.bulkAnalyzeError = data.error || 'Failed to start analysis';
+                        }
+                    } catch (e) {
+                        this.bulkAnalyzeError = 'Network error. Please try again.';
+                    } finally {
+                        this.bulkAnalyzing = false;
+                    }
+                },
+
+                _showToast(message, link) {
+                    const toast = document.createElement('div');
+                    toast.className = 'fixed top-6 right-6 z-50 max-w-sm bg-emerald-50 border border-emerald-200 rounded-xl shadow-lg p-4 transition-all';
+                    toast.style.top = '20px';
+                    toast.innerHTML = `
+                        <div class="flex items-start space-x-3">
+                            <svg class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <div>
+                                <p class="text-sm font-medium text-emerald-800">${message}</p>
+                                <a href="${link}" class="text-xs text-indigo-600 underline font-semibold mt-1 block">Track on Import page</a>
+                            </div>
+                        </div>`;
+                    document.body.appendChild(toast);
+                    setTimeout(() => { toast.remove(); }, 8000);
+                },
+
+                _pollForBulkResults(bulkJobId) {
+                    // Poll to auto-refresh analyses when upload+analyze completes
+                    const poll = setInterval(async () => {
+                        try {
+                            const res = await fetch(`/api/v1/bulk-jobs/${bulkJobId}`);
+                            const data = await res.json();
+                            if (data.data && ['completed', 'completed_with_errors', 'failed'].includes(data.data.status)) {
+                                await this.fetchAnalyses();
+                                await this.fetchAllCandidates();
+                                clearInterval(poll);
+                            }
+                        } catch (e) { /* silent */ }
+                    }, 5000);
+                    // Stop after 3 minutes
+                    setTimeout(() => clearInterval(poll), 180000);
+                },
+
+                async addToScreening(analysis) {
+                    if (analysis._screeningAdded) return;
+                    try {
+                        const csrf = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+                        const res = await fetch(`/api/v1/jobs/${this.jobId}/pipeline/applications/`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                            body: JSON.stringify({
+                                candidate_id: analysis.candidate_id,
+                                analysis_id: analysis.id,
+                            }),
+                        });
+                        const data = await res.json();
+                        if (data.status === 'success') {
+                            analysis._screeningAdded = true;
+                        } else {
+                            alert(data.error || 'Failed to add to pipeline');
+                        }
+                    } catch (e) { console.error(e); alert('Failed to add to pipeline'); }
+                }
+            }
+        }
+    </script>
+    {% endblock %}

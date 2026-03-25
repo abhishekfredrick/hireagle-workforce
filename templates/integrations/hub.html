@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Settings — Integrations{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+  <div>
+    <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-1">Settings</p>
+    <h1 class="font-display text-4xl font-semibold text-ink">Integrations</h1>
+    <p class="text-sm text-slate mt-1">Connect external data sources to automatically sync employee data.</p>
+  </div>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+  <div class="mb-6 px-5 py-3 rounded-xl text-sm font-medium
+    {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+    {% elif message.tags == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+    {% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
+    {{ message }}
+  </div>
+  {% endfor %}
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+  <!-- ─── SharePoint Card ───────────────────────────────────────────── -->
+  <div class="card p-7 flex flex-col gap-6">
+    <div class="flex items-start justify-between">
+      <div class="flex items-center gap-4">
+        <!-- Microsoft SharePoint icon -->
+        <div class="w-12 h-12 rounded-xl bg-[#0078D4]/10 flex items-center justify-center flex-shrink-0">
+          <svg class="w-7 h-7 text-[#0078D4]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.182 3C9.316 3 7 5.316 7 8.182c0 .53.08 1.04.225 1.523A4.773 4.773 0 0 0 4.773 14.5C4.773 17.016 6.757 19 9.272 19h.091A4.773 4.773 0 0 0 14.136 21c2.63 0 4.773-2.143 4.773-4.773V8.182C18.909 5.316 16.593 3 13.727 3H12.182Z"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-lg text-ink">Microsoft SharePoint</h2>
+          <p class="text-xs text-slate mt-0.5">Bulk sync employee resumes via Microsoft Graph API</p>
+        </div>
+      </div>
+      <!-- Status badge -->
+      {% if sp_config.is_connected %}
+        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Connected
+        </span>
+      {% elif sp_config.status == 'error' %}
+        <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-semibold px-3 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span> Error
+        </span>
+      {% else %}
+        <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-500 border border-slate-200 text-xs font-semibold px-3 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block"></span> Not Connected
+        </span>
+      {% endif %}
+    </div>
+
+    {% if sp_config.is_connected %}
+      <!-- Connected state: audit log + disconnect -->
+      <div class="bg-slate-50 rounded-xl p-4 text-sm space-y-2">
+        <p class="font-medium text-ink">Connection Active</p>
+        {% if sp_latest_log %}
+          <p class="text-slate text-xs">Last sync: <span class="text-ink font-medium">{{ sp_latest_log.started_at|timesince }} ago</span></p>
+          <div class="grid grid-cols-3 gap-2 pt-2">
+            <div class="text-center bg-white rounded-lg p-2 border border-slate-100">
+              <p class="text-lg font-bold text-ink">{{ sp_latest_log.files_found }}</p>
+              <p class="text-[10px] text-slate uppercase tracking-wider">Found</p>
+            </div>
+            <div class="text-center bg-white rounded-lg p-2 border border-slate-100">
+              <p class="text-lg font-bold text-emerald-600">{{ sp_latest_log.files_ok }}</p>
+              <p class="text-[10px] text-slate uppercase tracking-wider">Synced</p>
+            </div>
+            <div class="text-center bg-white rounded-lg p-2 border border-slate-100">
+              <p class="text-lg font-bold {% if sp_latest_log.files_failed > 0 %}text-red-500{% else %}text-slate{% endif %}">{{ sp_latest_log.files_failed }}</p>
+              <p class="text-[10px] text-slate uppercase tracking-wider">Failed</p>
+            </div>
+          </div>
+        {% else %}
+          <p class="text-slate text-xs">No syncs run yet. Use the Employee page to trigger a sync.</p>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'integrations:sharepoint_disconnect' %}" class="mt-auto">
+        {% csrf_token %}
+        <button type="submit" class="w-full text-center text-sm font-medium text-red-600 border border-red-200 rounded-xl py-2.5 hover:bg-red-50 transition-colors"
+          onclick="return confirm('This will clear all SharePoint credentials. Continue?')">
+          Disconnect SharePoint
+        </button>
+      </form>
+
+    {% else %}
+      <!-- Disconnected state: configuration form -->
+      {% if sp_config.error_message %}
+        <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-xs text-red-700">
+          <strong>Last error:</strong> {{ sp_config.error_message }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'integrations:sharepoint_connect' %}" class="space-y-4">
+        {% csrf_token %}
+        <p class="text-xs text-slate">Enter your Azure App Registration credentials (<strong>Application</strong> permissions required: <code>Files.Read.All</code>)</p>
+
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate mb-1">Azure Tenant ID</label>
+            <input type="text" name="tenant_id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              value="{{ sp_config.credentials_json.tenant_id|default:'' }}"
+              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-ink placeholder-slate/50 focus:outline-none focus:ring-2 focus:ring-ink/20" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate mb-1">Application (Client) ID</label>
+            <input type="text" name="client_id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              value="{{ sp_config.credentials_json.client_id|default:'' }}"
+              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-ink placeholder-slate/50 focus:outline-none focus:ring-2 focus:ring-ink/20" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate mb-1">Client Secret</label>
+            <input type="password" name="client_secret" placeholder="Your client secret value"
+              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-ink placeholder-slate/50 focus:outline-none focus:ring-2 focus:ring-ink/20" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate mb-1">SharePoint Drive ID</label>
+            <input type="text" name="drive_id" placeholder="b!xxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              value="{{ sp_config.credentials_json.drive_id|default:'' }}"
+              class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-ink placeholder-slate/50 focus:outline-none focus:ring-2 focus:ring-ink/20" required>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-[#0078D4] hover:bg-[#0063B1] text-white font-semibold text-sm px-6 py-2.5 rounded-xl transition-colors">
+          Connect to SharePoint
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <!-- ─── Google Drive Card (Dummy / Coming Soon) ───────────────────── -->
+  <div class="card p-7 flex flex-col gap-6 opacity-60 cursor-not-allowed">
+    <div class="flex items-start justify-between">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-[#4285F4]/10 flex items-center justify-center flex-shrink-0">
+          <svg class="w-7 h-7 text-[#4285F4]" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6.18 15L3.5 19.5h17L17.82 15M12 3 6 13h12M19.5 19.5H4.5"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-semibold text-lg text-ink">Google Drive</h2>
+          <p class="text-xs text-slate mt-0.5">Sync employee resumes from Google Drive</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold px-3 py-1 rounded-full">
+        Coming Soon
+      </span>
+    </div>
+    <div class="flex-1 flex items-center justify-center py-8">
+      <div class="text-center">
+        <p class="text-sm text-slate">Google Drive integration is on our roadmap.</p>
+        <p class="text-xs text-slate/70 mt-1">SharePoint is currently available for resume syncing.</p>
+      </div>
+    </div>
+    <div class="w-full bg-slate-200 text-slate-400 font-semibold text-sm px-6 py-2.5 rounded-xl text-center pointer-events-none">
+      Connect to Google Drive
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Create New Requirement{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto" x-data="{
+    title: '',
+    company: '',
+    jdText: '',
+    loading: false,
+    loadingEnhance: false,
+
+    async submitJob(enhance) {
+        if (enhance) {
+            this.loadingEnhance = true;
+        } else {
+            this.loading = true;
+        }
+        try {
+            const response = await fetch('/api/v1/jobs/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: this.title,
+                    company: this.company,
+                    jd_text: this.jdText,
+                    enhance: enhance
+                })
+            });
+            const result = await response.json();
+            if (response.ok) {
+                window.location.href = '/jobs/' + result.data.id;
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (e) {
+            alert('Failed to submit job');
+        } finally {
+            this.loading = false;
+            this.loadingEnhance = false;
+        }
+    }
+}">
+    <div class="md:flex md:items-center md:justify-between mb-6">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                Create New Requirement
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">Fill in the details below. Use "Enhance & Create" to let AI structure the JD automatically.</p>
+        </div>
+    </div>
+
+    <div class="bg-white shadow sm:rounded-lg">
+        <div class="px-4 py-5 sm:p-6">
+            <form @submit.prevent class="space-y-6">
+
+                <!-- Job Title -->
+                <div>
+                    <label for="title" class="block text-sm font-medium text-gray-700">Job Title</label>
+                    <div class="mt-1">
+                        <input type="text" x-model="title" id="title"
+                            placeholder="e.g. Senior Software Engineer"
+                            class="shadow-sm focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md p-2 border">
+                    </div>
+                </div>
+
+                <!-- Company -->
+                <div>
+                    <label for="company" class="block text-sm font-medium text-gray-700">Company</label>
+                    <div class="mt-1">
+                        <input type="text" x-model="company" id="company"
+                            placeholder="e.g. Acme Corp"
+                            class="shadow-sm focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md p-2 border">
+                    </div>
+                </div>
+
+                <!-- JD Text -->
+                <div>
+                    <label for="jd_text" class="block text-sm font-medium text-gray-700">
+                        Job Description
+                    </label>
+                    <p class="text-xs text-gray-400 mt-0.5 mb-1">Paste your existing JD text. AI will extract location, experience, employment type, seniority and more.</p>
+                    <div class="mt-1">
+                        <textarea x-model="jdText" id="jd_text" rows="12"
+                            placeholder="Paste the full job description here..."
+                            class="shadow-sm focus:ring-primary focus:border-primary block w-full sm:text-sm border-gray-300 rounded-md p-2 border"></textarea>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <a href="/requirements"
+                        class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none transition-colors">
+                        Cancel
+                    </a>
+
+                    <!-- Create without Enhancement -->
+                    <button type="button" @click="submitJob(false)"
+                        :disabled="loading || loadingEnhance || !title.trim()"
+                        class="inline-flex justify-center items-center py-2 px-4 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50 transition-all duration-200">
+                        <svg x-show="loading" class="animate-spin -ml-1 mr-2 h-4 w-4 text-gray-500"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                            </path>
+                        </svg>
+                        <span x-text="loading ? 'Creating...' : 'Create without Enhancement'"></span>
+                    </button>
+
+                    <!-- Create & Enhance (AI) -->
+                    <button type="button" @click="submitJob(true)"
+                        :disabled="loading || loadingEnhance || !title.trim() || !jdText.trim()"
+                        class="inline-flex justify-center items-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary hover:bg-indigo-700 focus:outline-none disabled:opacity-50 transition-all duration-200">
+                        <svg x-show="loadingEnhance" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                            </path>
+                        </svg>
+                        <svg x-show="!loadingEnhance" class="-ml-0.5 mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <span x-text="loadingEnhance ? 'Enhancing... (30s)' : 'Enhance & Create'"></span>
+                    </button>
+                </div>
+
+                <!-- Help text for button states -->
+                <p x-show="!jdText.trim() && title.trim()" class="text-xs text-amber-600 text-right -mt-2">
+                    ⚡ Paste a JD to enable "Enhance & Create"
+                </p>
+                <p x-show="!title.trim()" class="text-xs text-gray-400 text-right -mt-2">
+                    A title is required to create a requirement.
+                </p>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

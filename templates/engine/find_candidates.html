@@ -1,0 +1,428 @@
+{% extends "base.html" %}
+{% block title %}Find Candidates — {{ requirement.title }}{% endblock %}
+{% block nav_roles %}active{% endblock %}
+
+{% block content %}
+<div
+  x-data="findCandidates('{{ requirement.pk }}', '{% url 'engine:api_find_candidates' requirement.pk %}', '{% url 'engine:api_run_analysis' %}')"
+  x-init="init()">
+
+  <!-- ── Sub-header: Requirement Info ──────────────────────── -->
+  <div class="mb-6">
+    <a href="{% url 'workforce:requirement_detail' requirement.pk %}"
+      class="text-sm text-muted hover:text-ink flex items-center gap-1 mb-2">
+      ← Back to {{ requirement.title }}
+    </a>
+    <div class="card overflow-hidden" style="margin-bottom: 10px;">
+      <div class="p-5 flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-black/5 bg-white">
+        <div>
+          <p class="text-xs font-medium text-gold uppercase tracking-wider mb-1">Open Role</p>
+          <h1 class="font-display text-2xl font-semibold text-ink">{{ requirement.title }}</h1>
+          <div class="flex flex-wrap gap-4 mt-2 text-sm text-slate">
+            {% if requirement.department %}<span>📁 {{ requirement.department }}</span>{% endif %}
+            {% if requirement.location %}<span>📍 {{ requirement.location }}</span>{% endif %}
+            {% if requirement.experience_min %}
+            <span>⏱ {{ requirement.experience_min }}{% if requirement.experience_max%}–{{ requirement.experience_max }}
+              {% endif %}+ yrs</span>{% endif %}
+          </div>
+        </div>
+        <div class="flex gap-2 flex-shrink-0">
+          <span
+            class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full font-medium h-fit">
+            {{ requirement.get_status_display }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Sub-tab Stepper -->
+      <div class="bg-slate-50/50 px-5 py-3 flex items-center justify-between w-full relative z-0">
+        <!-- Step 1 -->
+        <div class="flex-1 flex items-center justify-center gap-2 text-sm font-semibold whitespace-nowrap"
+          :class="(phase === 'loading' || phase === 'results') ? 'text-gold' : 'text-slate-400'">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs"
+            :class="(phase === 'loading' || phase === 'results') ? 'bg-gold text-ink' : 'bg-slate-200 text-slate-500'">1</span>
+          <span>Filter Candidates</span>
+        </div>
+
+        <svg class="w-4 h-4 text-slate-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7" />
+        </svg>
+
+        <!-- Step 2 -->
+        <div class="flex-1 flex items-center justify-center gap-2 text-sm font-semibold whitespace-nowrap"
+          :class="phase === 'analysing' ? 'text-gold' : 'text-slate-400'">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs"
+            :class="phase === 'analysing' ? 'bg-gold text-ink' : 'bg-slate-200 text-slate-500'">2</span>
+          <span>AI Analysis</span>
+        </div>
+
+        <svg class="w-4 h-4 text-slate-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7" />
+        </svg>
+
+        <!-- Step 3 -->
+        <div
+          class="flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-slate-400 whitespace-nowrap">
+          <span
+            class="w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-200 text-slate-500">3</span>
+          <span>Review Matches</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Phase 1: Animated Operations Loader ─────────────── -->
+    <div x-show="phase === 'loading'" x-transition class="card p-8 mb-6">
+      <div class="max-w-lg">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-8 h-8 rounded-full bg-ink flex items-center justify-center animate-pulse">
+            <svg class="w-4 h-4 text-paper" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs text-muted uppercase tracking-wider font-medium">Redeployment Engine</p>
+            <p class="font-display text-lg font-semibold text-ink">Searching the talent pool…</p>
+          </div>
+        </div>
+
+        <!-- Sequential operation log -->
+        <div class="space-y-2 font-mono text-sm">
+          <template x-for="(op, idx) in ops" :key="idx">
+            <div class="flex items-start gap-3" x-show="currentOp > idx - 1" x-transition>
+              <span class="flex-shrink-0 mt-0.5">
+                <span x-show="currentOp > idx" class="text-emerald-500">✓</span>
+                <span x-show="currentOp === idx"
+                  class="inline-block w-4 h-4 border-2 border-gold border-t-transparent rounded-full animate-spin"></span>
+              </span>
+              <span :class="currentOp > idx ? 'text-emerald-700' : 'text-ink'" x-text="op"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Phase 2: Match Dashboard ────────────────────────── -->
+    <div x-show="phase === 'results'" x-transition class="space-y-6">
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div class="card p-5">
+          <p class="text-xs text-muted uppercase tracking-wider mb-1">Candidates Found</p>
+          <p class="font-display text-3xl font-semibold text-ink" x-text="total"></p>
+        </div>
+        <div class="card p-5">
+          <p class="text-xs text-muted uppercase tracking-wider mb-1">Top Skill Coverage</p>
+          <p class="font-display text-3xl font-semibold text-ink">
+            <span x-text="skillDensity[0] ? skillDensity[0].percentage + '%' : '—'"></span>
+          </p>
+          <p class="text-xs text-slate mt-1" x-text="skillDensity[0] ? skillDensity[0].name : ''"></p>
+        </div>
+        <div class="card p-5 col-span-2 md:col-span-1">
+          <p class="text-xs text-muted uppercase tracking-wider mb-1">Selected for Analysis</p>
+          <p class="font-display text-3xl font-semibold text-gold" x-text="selectedIds.length"></p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" style="margin-bottom: 10px;">
+
+        <!-- Skill Coverage chart + Candidates list (left 2/3) -->
+        <div class="lg:col-span-2 space-y-6">
+
+          <!-- ORG-WIDE SKILL COVERAGE — Tailwind Progress Bars -->
+          <div class="card p-6" x-show="skillDensity.length > 0">
+            <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-5">Skill Coverage in Matched Pool
+            </p>
+            <div class="space-y-4">
+              <template x-for="skill in skillDensity" :key="skill.name">
+                <div class="flex items-center gap-4">
+                  <span class="w-28 text-sm text-gold font-medium leading-tight flex-shrink-0 truncate"
+                    x-text="skill.name"></span>
+                  <div class="flex-1 bg-black/8 rounded-full h-2 overflow-hidden">
+                    <div class="h-2 bg-ink rounded-full transition-all duration-700 ease-out"
+                      :style="'width: ' + skill.percentage + '%'"></div>
+                  </div>
+                  <span class="text-sm font-medium text-ink w-10 text-right flex-shrink-0"
+                    x-text="skill.percentage + '%'"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Candidate List -->
+          <div class="card overflow-hidden">
+            <div class="px-6 py-4 border-b border-black/5 flex items-center justify-between">
+              <p class="text-sm font-semibold text-ink">Matched Candidates <span class="text-muted font-normal"
+                  x-text="'(' + employees.length + ')'"></span></p>
+              <button @click="runAnalysis()" :disabled="selectedIds.length === 0 || analysisRunning"
+                class="btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
+                <span x-show="!analysisRunning">⚡ Run AI Analysis</span>
+                <span x-show="analysisRunning" class="flex items-center gap-2">
+                  <span class="w-3 h-3 border-2 border-paper border-t-transparent rounded-full animate-spin"></span>
+                  Analyzing…
+                </span>
+                (<span x-text="selectedIds.length"></span>)
+              </button>
+            </div>
+
+            <div class="divide-y divide-black/5">
+              <template x-for="emp in employees" :key="emp.id">
+                <div @click="toggleSelect(emp.id)"
+                  class="flex items-start gap-4 px-6 py-4 cursor-pointer hover:bg-paper/60 transition-colors"
+                  :class="selectedIds.includes(emp.id) ? 'bg-gold/5 border-l-2 border-gold' : ''">
+                  <!-- Checkbox -->
+                  <div class="mt-1 flex-shrink-0">
+                    <div class="w-4 h-4 rounded border-2 transition-colors"
+                      :class="selectedIds.includes(emp.id) ? 'bg-ink border-ink' : 'border-black/20'">
+                      <svg x-show="selectedIds.includes(emp.id)" class="w-3 h-3 text-paper" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </div>
+                  </div>
+                  <!-- Employee info -->
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-0.5">
+                      <p class="font-medium text-ink text-sm" x-text="emp.name"></p>
+                      <span class="text-xs text-muted" x-text="emp.experience_years + ' yrs'"></span>
+                    </div>
+                    <p class="text-xs text-slate" x-text="emp.title + (emp.department ? ' · ' + emp.department : '')">
+                    </p>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                      <template x-for="skill in emp.skills.slice(0, 5)" :key="skill">
+                        <span class="text-xs bg-black/5 text-slate px-2 py-0.5 rounded-full" x-text="skill"></span>
+                      </template>
+                      <span x-show="emp.skills.length > 5" class="text-xs text-muted">+<span
+                          x-text="emp.skills.length - 5"></span> more</span>
+                    </div>
+                  </div>
+                  <!-- Location -->
+                  <span class="text-xs text-muted flex-shrink-0" x-text="emp.location"></span>
+                </div>
+              </template>
+              <div x-show="employees.length === 0" class="px-6 py-12 text-center text-muted text-sm">
+                No unallocated employees match the current filters.
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Filter Sidebar (right 1/3) -->
+        <div class="space-y-5">
+          <div class="card p-5">
+            <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-4">Filter Candidates</p>
+
+            <!-- Skill filter -->
+            <div class="mb-4">
+              <label class="text-xs text-slate font-medium mb-1 block">Add Skill</label>
+              <input x-model="filterSkillInput" @input.debounce.300="fetchSkillSuggestions()" type="text"
+                placeholder="e.g. Python, Agile…"
+                class="w-full text-sm border border-black/10 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30" />
+              <!-- Suggestions -->
+              <ul x-show="skillSuggestions.length > 0"
+                class="mt-1 border border-black/10 rounded-lg bg-white shadow-sm overflow-hidden">
+                <template x-for="s in skillSuggestions" :key="s.id">
+                  <li @click="addSkillFilter(s)" class="px-3 py-2 text-sm hover:bg-paper cursor-pointer text-ink"
+                    x-text="s.name"></li>
+                </template>
+              </ul>
+              <!-- Active skill tags -->
+              <div class="flex flex-wrap gap-1 mt-2">
+                <template x-for="s in activeSkills" :key="s.id">
+                  <span class="flex items-center gap-1 text-xs bg-ink text-paper px-2 py-1 rounded-full">
+                    <span x-text="s.name"></span>
+                    <button @click="removeSkillFilter(s.id)" class="text-paper/60 hover:text-paper">×</button>
+                  </span>
+                </template>
+              </div>
+            </div>
+
+            <!-- Experience -->
+            <div class="mb-4">
+              <label class="text-xs text-slate font-medium mb-1 block">Experience (years)</label>
+              <div class="flex gap-2">
+                <input x-model="filterMinExp" @change="fetchCandidates()" type="number" min="0" placeholder="Min"
+                  class="w-1/2 text-sm border border-black/10 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30" />
+                <input x-model="filterMaxExp" @change="fetchCandidates()" type="number" min="0" placeholder="Max"
+                  class="w-1/2 text-sm border border-black/10 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30" />
+              </div>
+            </div>
+
+            <!-- Location -->
+            <div class="mb-5">
+              <label class="text-xs text-slate font-medium mb-1 block">Location</label>
+              <input x-model="filterLocation" @input.debounce.400="fetchCandidates()" type="text"
+                placeholder="City or Remote"
+                class="w-full text-sm border border-black/10 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30" />
+            </div>
+
+            <button @click="resetFilters()" class="btn-ghost w-full justify-center text-xs">Reset Filters</button>
+          </div>
+
+          <!-- Select actions -->
+          <div class="card p-4 flex gap-2">
+            <button @click="selectAll()" class="flex-1 btn-ghost text-xs justify-center">Select All</button>
+            <button @click="deselectAll()" class="flex-1 btn-ghost text-xs justify-center">Deselect All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Phase 3: Analysis Running poll progress ───────── -->
+    <div x-show="phase === 'analysing'" x-transition class="card p-10 text-center">
+      <div class="w-12 h-12 border-4 border-ink border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <p class="font-display text-xl font-semibold text-ink mb-2">AI Analysis Running</p>
+      <p class="text-sm text-muted">Claude is scoring each candidate against the role. This may take a minute…</p>
+      <div class="mt-6 bg-black/5 rounded-full h-2 w-48 mx-auto overflow-hidden">
+        <div class="h-2 bg-ink rounded-full transition-all duration-500" :style="'width:' + analysisPct + '%'"></div>
+      </div>
+      <p class="text-xs text-muted mt-2">
+        <span x-text="analysisDone"></span> / <span x-text="analysisTotal"></span> analyses complete
+      </p>
+    </div>
+
+  </div>
+  {% endblock %}
+
+  {% block extra_js %}
+  <script>
+    function findCandidates(requirementPk, findUrl, runUrl) {
+      return {
+        // State
+        phase: 'loading',
+        currentOp: 0,
+        ops: [
+          'Extracting required skills from job description…',
+          'Querying unallocated talent pool…',
+          'Aggregating skill coverage data…',
+          'Ready.',
+        ],
+
+        // Data
+        total: 0,
+        employees: [],
+        skillDensity: [],
+        selectedIds: [],
+
+        // Filters
+        filterSkillInput: '',
+        filterMinExp: '',
+        filterMaxExp: '',
+        filterLocation: '',
+        activeSkills: [],
+        skillSuggestions: [],
+
+        // Analysis progress
+        analysisRunning: false,
+        analysisTotal: 0,
+        analysisDone: 0,
+        get analysisPct() {
+          return this.analysisTotal > 0
+            ? Math.round(this.analysisDone / this.analysisTotal * 100)
+            : 0;
+        },
+
+        // Init: simulate step-by-step ops then fetch
+        async init() {
+          for (let i = 0; i < this.ops.length - 1; i++) {
+            this.currentOp = i;
+            await this.sleep(650);
+          }
+          await this.fetchCandidates();
+          this.currentOp = this.ops.length - 1;
+          await this.sleep(400);
+          this.phase = 'results';
+        },
+
+        sleep(ms) { return new Promise(r => setTimeout(r, ms)); },
+
+        // Core fetch with active filters
+        async fetchCandidates() {
+          const params = new URLSearchParams();
+          this.activeSkills.forEach(s => params.append('skills[]', s.id));
+          if (this.filterMinExp) params.set('min_exp', this.filterMinExp);
+          if (this.filterMaxExp) params.set('max_exp', this.filterMaxExp);
+          if (this.filterLocation) params.set('location', this.filterLocation);
+
+          const res = await fetch(findUrl + '?' + params.toString());
+          const data = await res.json();
+          this.total = data.total;
+          this.employees = data.employees;
+          this.skillDensity = data.skill_density;
+        },
+
+        // Skill suggestions
+        async fetchSkillSuggestions() {
+          if (this.filterSkillInput.length < 2) { this.skillSuggestions = []; return; }
+          const res = await fetch('/api/skills/autocomplete/?q=' + encodeURIComponent(this.filterSkillInput));
+          const data = await res.json();
+          this.skillSuggestions = data.results;
+        },
+
+        addSkillFilter(skill) {
+          if (!this.activeSkills.find(s => s.id === skill.id)) {
+            this.activeSkills.push(skill);
+          }
+          this.filterSkillInput = '';
+          this.skillSuggestions = [];
+          this.fetchCandidates();
+        },
+
+        removeSkillFilter(skillId) {
+          this.activeSkills = this.activeSkills.filter(s => s.id !== skillId);
+          this.fetchCandidates();
+        },
+
+        resetFilters() {
+          this.activeSkills = [];
+          this.filterSkillInput = '';
+          this.filterMinExp = '';
+          this.filterMaxExp = '';
+          this.filterLocation = '';
+          this.fetchCandidates();
+        },
+
+        // Selection
+        toggleSelect(id) {
+          const idx = this.selectedIds.indexOf(id);
+          idx === -1 ? this.selectedIds.push(id) : this.selectedIds.splice(idx, 1);
+        },
+        selectAll() { this.selectedIds = this.employees.map(e => e.id); },
+        deselectAll() { this.selectedIds = []; },
+
+        // Trigger bulk AI analysis
+        async runAnalysis() {
+          if (this.selectedIds.length === 0) return;
+          this.analysisRunning = true;
+          this.phase = 'analysing';
+          this.analysisTotal = this.selectedIds.length;
+
+          await fetch(runUrl, {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ requirement_id: '{{ requirement.pk }}', employee_ids: this.selectedIds }),
+          });
+
+          // Poll status every 3 seconds
+          const pollUrl = '/engine/api/analysis-status/{{ requirement.pk }}/?ids=' + this.selectedIds.join(',');
+          const poll = setInterval(async () => {
+            const res = await fetch(pollUrl);
+            const data = await res.json();
+            this.analysisDone = data.done;
+
+            // Prevent 0/0 visually during Celery warmup lag
+            if (data.total > 0) {
+              this.analysisTotal = data.total;
+            }
+
+            if (data.complete) {
+              clearInterval(poll);
+              window.location.href = '/engine/results/{{ requirement.pk }}/?ids=' + this.selectedIds.join(',');
+            }
+          }, 3000);
+        },
+      };
+    }
+  </script>
+  {% endblock %}

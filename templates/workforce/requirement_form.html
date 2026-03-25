@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Create Open Role — Workforce Intelligence{% endblock %}
+{% block nav_roles %}active{% endblock %}
+
+{% block content %}
+<div class="mb-6 max-w-3xl mx-auto">
+  <a href="{% url 'workforce:requirement_list' %}" class="text-sm text-muted hover:text-ink flex items-center gap-1 mb-4">
+    ← Back to Open Roles
+  </a>
+  
+  <div class="card p-8">
+    <div class="mb-6">
+      <h1 class="font-display text-2xl font-semibold text-ink">Create a New Role</h1>
+      <p class="text-sm text-slate mt-1">Define the internal requirement to find matched candidates.</p>
+    </div>
+
+    <form method="post" action="{% url 'workforce:requirement_create' %}" class="space-y-6">
+      {% csrf_token %}
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-medium text-slate mb-1">Role Title</label>
+          <input type="text" name="title" required placeholder="e.g. Senior Product Manager" class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate mb-1">Department</label>
+          <input type="text" name="department" placeholder="e.g. Engineering" class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate mb-1">Location</label>
+          <input type="text" name="location" placeholder="e.g. Remote, NY office..." class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+        </div>
+        <div class="flex gap-3">
+          <div class="flex-1">
+            <label class="block text-sm font-medium text-slate mb-1">Min Exp (Yrs)</label>
+            <input type="number" name="experience_min" min="0" placeholder="3" class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+          </div>
+          <div class="flex-1">
+            <label class="block text-sm font-medium text-slate mb-1">Max Exp (Yrs)</label>
+            <input type="number" name="experience_max" min="0" placeholder="10" class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate mb-1">Job Description</label>
+        <p class="text-[11px] text-muted mb-2">Paste the full unstructured job description here. The Redeployment Engine AI will automatically extract required skills and certifications.</p>
+        <textarea name="raw_jd_text" required rows="8" placeholder="We are looking for someone who..." class="w-full text-sm border border-black/10 rounded-lg px-3 py-2.5 bg-white focus:outline-none focus:ring-1 focus:ring-ink/30 transition-shadow resize-y"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-4 border-t border-black/5">
+        <a href="{% url 'workforce:requirement_list' %}" class="btn-ghost">Cancel</a>
+        <button type="submit" class="btn-primary">Save Role</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

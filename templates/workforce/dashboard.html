@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Workforce Intelligence{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex items-center justify-between">
+    <div>
+        <h1 class="font-display text-4xl font-semibold text-ink">Dashboard</h1>
+        <p class="text-sm text-slate mt-1">Welcome back, {{ user.get_full_name|default:user.email }}</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+    <div class="card p-6">
+        <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-2">Total Employees</p>
+        <p class="font-display text-5xl font-semibold text-ink">{{ employee_count|default:"0" }}</p>
+    </div>
+    <div class="card p-6">
+        <p class="text-xs font-semibold text-slate uppercase tracking-widest mb-2">Open Internal Roles</p>
+        <p class="font-display text-5xl font-semibold text-ink">{{ req_count|default:"0" }}</p>
+    </div>
+    <div class="card p-6 md:col-span-2 lg:col-span-1 bg-gold/10 text-ink flex flex-col justify-between">
+        <div>
+            <p class="text-xs font-semibold text-gold uppercase tracking-widest mb-2">Analyze Talent</p>
+            <p class="text-sm text-ink/80 mb-4 font-medium">Jump straight into the Redeployment Engine to find skill
+                matches for your open roles.</p>
+        </div>
+        <a href="{% url 'workforce:requirement_list' %}"
+            class="inline-flex items-center justify-center gap-2 bg-gold text-ink text-sm font-semibold px-4 py-2.5 rounded-lg hover:bg-gold/90 transition-colors">
+            View Open Roles →
+        </a>
+    </div>
+</div>
+{% endblock %}

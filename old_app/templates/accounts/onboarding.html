@@ -1,0 +1,375 @@
+{% extends "base_auth.html" %}
+{% load static %}
+{% block title %}Welcome to RecruitAI — Setup{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex" x-data="onboarding()" x-init="init()">
+
+    <!-- ── Left panel (dark with step progress) ── -->
+    <div class="hidden lg:flex flex-col justify-between w-96 shrink-0 px-10 py-12 relative overflow-hidden"
+        style="background:linear-gradient(160deg,#0f0f23 0%,#1a1040 60%,#0d1a2e 100%)">
+        <!-- Decorative orbs -->
+        <div class="absolute top-20 right-10 w-64 h-64 rounded-full opacity-20 blur-3xl pointer-events-none"
+            style="background:radial-gradient(circle,#6366f1,transparent)"></div>
+        <div class="absolute bottom-20 left-0 w-48 h-48 rounded-full opacity-15 blur-3xl pointer-events-none"
+            style="background:radial-gradient(circle,#8b5cf6,transparent)"></div>
+
+        <!-- Logo -->
+        <div>
+            <div class="flex items-center gap-2.5 mb-4" style="justify-content: center;">
+                <img src="{% static 'hireagle_logo_white.png' %}" alt="logo" style="width: 200px;">
+            </div>
+
+            <!-- Step list -->
+            <div class="space-y-1">
+                <template x-for="(s, idx) in steps" :key="idx">
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all"
+                        :class="idx === currentStep ? 'bg-white/10' : ''">
+                        <!-- Circle -->
+                        <div class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition-all"
+                            :class="idx < currentStep ? 'bg-emerald-500 text-white' : idx === currentStep ? 'text-white border-2 border-indigo-400' : 'bg-white/5 text-slate-500 border border-white/10'"
+                            :style="idx === currentStep ? 'background:linear-gradient(135deg,#6366f1,#8b5cf6); border:none' : ''">
+                            <template x-if="idx < currentStep">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                        d="M5 13l4 4L19 7" />
+                                </svg>
+                            </template>
+                            <template x-if="idx >= currentStep">
+                                <span x-text="idx + 1"></span>
+                            </template>
+                        </div>
+                        <span class="text-sm transition-colors"
+                            :class="idx === currentStep ? 'text-white font-semibold' : idx < currentStep ? 'text-emerald-400' : 'text-slate-500'"
+                            x-text="s.label"></span>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Bottom quote -->
+        <div>
+            <p class="text-slate-400 text-sm italic leading-relaxed">"Hire smarter, not harder. RecruitAI cuts your
+                hiring time in half."</p>
+            <p class="text-slate-600 text-xs mt-2">— Trusted by 500+ teams worldwide</p>
+        </div>
+    </div>
+
+    <!-- ── Right panel (white step content) ── -->
+    <div class="flex-1 flex flex-col items-center justify-center bg-white px-6 py-12">
+        <div class="w-full max-w-lg">
+
+            <!-- Mobile progress bar -->
+            <div class="lg:hidden mb-8">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Step <span
+                            x-text="currentStep + 1"></span> of 5</span>
+                    <span class="text-xs text-gray-400" x-text="steps[currentStep]?.label"></span>
+                </div>
+                <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500"
+                        style="background:linear-gradient(90deg,#6366f1,#8b5cf6)"
+                        :style="'width:' + ((currentStep + 1) / 5 * 100) + '%'"></div>
+                </div>
+            </div>
+
+            <!-- ── Step 1: Company Info ── -->
+            <div x-show="currentStep === 0" x-transition:enter="transition-all duration-300"
+                x-transition:enter-start="opacity-0 translate-x-8" x-transition:enter-end="opacity-100 translate-x-0">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Tell us about your company</h2>
+                <p class="text-gray-500 mb-8">This helps us personalize your experience.</p>
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Company Name *</label>
+                        <input type="text" x-model="form.company_name" placeholder="Acme Corp"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition-colors text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1.5">Website <span
+                                class="font-normal text-gray-400">(optional)</span></label>
+                        <input type="url" x-model="form.website" placeholder="https://yourcompany.com"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:border-indigo-500 transition-colors text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Step 2: Team Size + Industry ── -->
+            <div x-show="currentStep === 1" x-transition:enter="transition-all duration-300"
+                x-transition:enter-start="opacity-0 translate-x-8" x-transition:enter-end="opacity-100 translate-x-0">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">What best describes your team?</h2>
+                <p class="text-gray-500 mb-8">Select your company size and industry.</p>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">Company Size *</label>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <template x-for="size in ['1-10', '11-50', '51-200', '201-500', '500+']" :key="size">
+                                <button @click="form.company_size = size" type="button"
+                                    class="py-2.5 px-3 rounded-xl border-2 text-sm font-medium text-center transition-all"
+                                    :class="form.company_size === size ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'"
+                                    x-text="size + ' people'"></button>
+                            </template>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Industry *</label>
+                        <select x-model="form.industry"
+                            class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:border-indigo-500 transition-colors text-sm bg-white">
+                            <option value="">Select your industry...</option>
+                            <option>Technology</option>
+                            <option>Finance & Banking</option>
+                            <option>Healthcare</option>
+                            <option>E-commerce & Retail</option>
+                            <option>Education</option>
+                            <option>Manufacturing</option>
+                            <option>Consulting</option>
+                            <option>Media & Entertainment</option>
+                            <option>Real Estate</option>
+                            <option>Logistics & Supply Chain</option>
+                            <option>Government</option>
+                            <option>Non-profit</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Step 3: Current Challenge ── -->
+            <div x-show="currentStep === 2" x-transition:enter="transition-all duration-300"
+                x-transition:enter-start="opacity-0 translate-x-8" x-transition:enter-end="opacity-100 translate-x-0">
+                <div class="flex items-center gap-2 mb-1">
+                    <h2 class="text-2xl font-bold text-gray-900">Where are you right now with hiring?</h2>
+                </div>
+                <div class="space-y-3">
+                    <template x-for="ch in challenges" :key="ch.value">
+                        <button @click="form.primary_use_case = ch.value" type="button"
+                            class="w-full flex items-center gap-4 px-5 py-4 rounded-2xl border-2 text-left transition-all hover:shadow-md"
+                            :class="form.primary_use_case === ch.value ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-gray-300'">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-gray-900" x-text="ch.label"></p>
+                                <p class="text-xs text-gray-500 mt-0.5" x-text="ch.sub"></p>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center transition-all"
+                                :class="form.primary_use_case === ch.value ? 'border-indigo-500 bg-indigo-500' : 'border-gray-300'">
+                                <svg x-show="form.primary_use_case === ch.value" class="w-3 h-3 text-white" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                        d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- ── Step 4: Discovery ── -->
+            <div x-show="currentStep === 3" x-transition:enter="transition-all duration-300"
+                x-transition:enter-start="opacity-0 translate-x-8" x-transition:enter-end="opacity-100 translate-x-0">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">How did you find us?</h2>
+                <p class="text-gray-500 mb-8">We'd love to know where you heard about RecruitAI.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <template x-for="src in discoverySources" :key="src.value">
+                        <button @click="form.how_did_you_hear = src.value" type="button"
+                            class="p-4 rounded-2xl border-2 text-left transition-all hover:shadow-md flex items-center gap-3"
+                            :class="form.how_did_you_hear === src.value ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:border-gray-300'">
+                            <span class="text-sm font-medium text-gray-800" x-text="src.label"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- ── Step 5: Invite Teammates ── -->
+            <div x-show="currentStep === 4" x-transition:enter="transition-all duration-300"
+                x-transition:enter-start="opacity-0 translate-x-8" x-transition:enter-end="opacity-100 translate-x-0">
+                <h2 class="text-3xl font-bold text-gray-900 mb-2">Bring your team</h2>
+                <p class="text-gray-500 mb-8">Invite teammates to collaborate. You can always do this later.</p>
+                <div x-show="!submitDone" class="space-y-3" id="invite-rows">
+                    <template x-for="(inv, i) in invites" :key="i">
+                        <div class="flex gap-2 items-center">
+                            <input type="email" x-model="invites[i].email" placeholder="colleague@company.com"
+                                class="flex-1 px-3.5 py-2.5 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500 transition-colors">
+                            <select x-model="invites[i].role"
+                                class="px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:border-indigo-500">
+                                <option value="hr">HR</option>
+                                <option value="interviewer">Interviewer</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                            <button @click="invites.splice(i,1)" type="button" x-show="invites.length > 1"
+                                class="p-2 text-gray-400 hover:text-red-500 transition-colors rounded-lg">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+                <button @click="addInviteRow()" x-show="invites.length < 5 && !submitDone" type="button"
+                    class="mt-3 flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-700 font-medium transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add another person
+                </button>
+
+                <!-- Success state shown after submit -->
+                <div x-show="submitDone" class="mt-6 space-y-4">
+                    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3">
+                        <svg class="w-5 h-5 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 13l4 4L19 7" />
+                        </svg>
+                        <p class="text-sm text-emerald-700 font-medium">Setup complete! Your workspace is ready.</p>
+                    </div>
+
+                    <!-- Invite links for each teammate added -->
+                    <template x-if="createdInvites.length > 0">
+                        <div class="space-y-2">
+                            <p class="text-sm font-semibold text-gray-700">Share these invite links with your
+                                teammates:</p>
+                            <template x-for="inv in createdInvites" :key="inv.email">
+                                <div
+                                    class="flex items-center gap-2 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl">
+                                    <p class="flex-1 text-xs font-medium text-gray-700 truncate"
+                                        x-text="inv.email"></p>
+                                    <button @click="copyInvite(inv)"
+                                        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition-colors"
+                                        :class="copiedEmail === inv.email ? 'bg-emerald-600' : 'bg-indigo-600 hover:bg-indigo-700'"
+                                        x-text="copiedEmail === inv.email ? 'Copied!' : 'Copy Invite'"></button>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <button @click="window.location.href = '/'"
+                        class="w-full px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90"
+                        style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">
+                        Go to Dashboard
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Nav Buttons ── -->
+            <div class="flex items-center justify-between mt-10">
+                <button @click="prev()" x-show="currentStep > 0" type="button"
+                    class="px-5 py-2.5 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:border-gray-300 transition-all">
+                    ← Back
+                </button>
+                <div x-show="currentStep === 0"></div>
+
+                <button @click="next()" x-show="currentStep < 4" type="button"
+                    class="px-6 py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40"
+                    :disabled="!canProceed()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">
+                    Continue →
+                </button>
+
+                <button @click="submit()" x-show="currentStep === 4 && !submitDone" type="button" :disabled="submitting"
+                    class="px-6 py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+                    style="background:linear-gradient(135deg,#059669,#10b981)">
+                    <span x-show="!submitting">Launch RecruitAI</span>
+                    <span x-show="submitting">Setting up...</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function onboarding() {
+        return {
+            currentStep: 0,
+            submitting: false,
+            submitDone: false,
+            createdInvites: [],
+            copiedEmail: null,
+            form: {
+                company_name: '',
+                website: '',
+                company_size: '',
+                industry: '',
+                primary_use_case: '',
+                how_did_you_hear: '',
+            },
+            invites: [{ email: '', role: 'hr' }],
+            steps: [
+                { label: 'Company Info' },
+                { label: 'Team & Industry' },
+                { label: 'Current Challenge' },
+                { label: 'Discovery' },
+                { label: 'Invite Team' },
+            ],
+            challenges: [
+                { value: 'drowning_in_apps', icon: '🪣', label: 'Drowning in Applications', sub: 'Too many resumes, not enough time' },
+                { value: 'wrong_fit', icon: '🔍', label: "Can't Find the Right Fit", sub: 'Low quality or irrelevant applicants' },
+                { value: 'too_slow', icon: '⏱️', label: 'Process is Too Slow', sub: 'Losing candidates before we close' },
+                { value: 'from_scratch', icon: '🌱', label: 'Starting From Scratch', sub: 'New role, no pipeline yet' },
+            ],
+            discoverySources: [
+                { value: 'google', icon: '🔍', label: 'Google Search' },
+                { value: 'linkedin', icon: '💼', label: 'LinkedIn' },
+                { value: 'twitter', icon: '𝕏', label: 'Twitter / X' },
+                { value: 'product_hunt', icon: '🐱', label: 'Product Hunt' },
+                { value: 'word_of_mouth', icon: '🗣️', label: 'Word of Mouth' },
+                { value: 'other', icon: '✨', label: 'Other' },
+            ],
+
+            init() { },
+
+            async copyInvite(inv) {
+                try {
+                    await navigator.clipboard.writeText(inv.invite_url);
+                } catch (e) {
+                    const ta = document.createElement('textarea');
+                    ta.value = inv.invite_url;
+                    document.body.appendChild(ta); ta.select();
+                    document.execCommand('copy'); document.body.removeChild(ta);
+                }
+                this.copiedEmail = inv.email;
+                setTimeout(() => this.copiedEmail = null, 2000);
+            },
+
+            canProceed() {
+                if (this.currentStep === 0) return this.form.company_name.trim().length > 0;
+                if (this.currentStep === 1) return this.form.company_size.length > 0 && this.form.industry.length > 0;
+                if (this.currentStep === 2) return this.form.primary_use_case.length > 0;
+                if (this.currentStep === 3) return this.form.how_did_you_hear.length > 0;
+                return true;
+            },
+
+            next() {
+                if (this.canProceed() && this.currentStep < 4) this.currentStep++;
+            },
+
+            prev() {
+                if (this.currentStep > 0) this.currentStep--;
+            },
+
+            addInviteRow() {
+                if (this.invites.length < 5) this.invites.push({ email: '', role: 'hr' });
+            },
+
+            async submit() {
+                this.submitting = true;
+                try {
+                    const csrfToken = document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+                    const validInvites = this.invites.filter(i => i.email.trim());
+                    const res = await fetch('/api/v1/onboarding/complete/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+                        body: JSON.stringify({ ...this.form, invites: validInvites }),
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        this.createdInvites = data.invites || [];
+                        this.submitDone = true;
+                    }
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    this.submitting = false;
+                }
+            },
+        };
+    }
+</script>
+{% endblock %}

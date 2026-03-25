@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.env
+*.pem
+
+# Flask and other files
+flask/
+helperfiles/
+debug_data.py
+fix_users_table.py
+
+#agent skills
+.agent/
+.agents/
+.claude/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Database
+# *.db
+*.sqlite3
+instance/
+
+# Uploads
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files
+temp_update.py
+
+# Migrations cache
+migrations/versions/__pycache__/
+
+# Logs
+*.log

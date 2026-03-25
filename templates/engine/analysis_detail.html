@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}{{ analysis.employee.full_name }} × {{ analysis.requirement.title }}{% endblock %}
+{% block nav_roles %}active{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+  <!-- Breadcrumb -->
+  <div class="flex items-center gap-2 text-sm text-muted mb-4">
+    <a href="{% url 'workforce:requirement_list' %}" class="hover:text-ink">Open Roles</a>
+    <span>/</span>
+    <a href="{% url 'workforce:requirement_detail' analysis.requirement.pk %}" class="hover:text-ink">{{ analysis.requirement.title }}</a>
+    <span>/</span>
+    <span class="text-ink font-medium">{{ analysis.employee.full_name }}</span>
+  </div>
+
+  <!-- ── Header Card ─────────────────────────────────────── -->
+  <div class="card p-6 mb-6">
+    <div class="flex flex-col md:flex-row gap-6 items-start">
+
+      <!-- Left: Candidate & role info -->
+      <div class="flex-1">
+        <p class="text-xs font-medium text-gold uppercase tracking-wider mb-1">Candidate Analysis</p>
+        <h1 class="font-display text-2xl font-semibold text-ink mb-1">{{ analysis.employee.full_name }}</h1>
+        <p class="text-sm text-slate mb-3">{{ analysis.employee.current_title|default:"" }}{% if analysis.employee.department %} · {{ analysis.employee.department }}{% endif %}</p>
+        <p class="text-xs text-muted">Role: <span class="text-ink font-medium">{{ analysis.requirement.title }}</span></p>
+        {% if analysis.completed_at %}
+        <p class="text-xs text-muted mt-1">Analyzed: {{ analysis.completed_at|date:"M d, Y H:i" }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Right: Score ring -->
+      <div class="flex flex-col items-center gap-3 flex-shrink-0">
+        <!-- SVG ring chart -->
+        <div class="relative w-28 h-28">
+          <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#f0ede6" stroke-width="12"/>
+            <circle cx="50" cy="50" r="40" fill="none"
+              stroke="{% if analysis.overall_score >= 75 %}#22c55e{% elif analysis.overall_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %}"
+              stroke-width="12"
+              stroke-linecap="round"
+              stroke-dasharray="{{ analysis.overall_score|default:0 }} {% widthratio 100 1 1 %}"
+              style="stroke-dasharray: calc({{ analysis.overall_score|default:0 }} * 2.513) 251.3"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="font-display text-2xl font-bold text-ink">{{ analysis.overall_score }}%</span>
+            <span class="text-xs text-slate">Overall</span>
+          </div>
+        </div>
+        <!-- Transition readiness badge -->
+        {% if analysis.result_json.transition_readiness %}
+        <span class="text-xs px-3 py-1.5 rounded-full font-medium
+          {% if 'immediate' in analysis.result_json.transition_readiness|lower %}bg-emerald-50 text-emerald-700 border border-emerald-200
+          {% elif '1-3' in analysis.result_json.transition_readiness %}bg-amber-50 text-amber-700 border border-amber-200
+          {% else %}bg-slate-100 text-slate border border-black/8{% endif %}">
+          {{ analysis.result_json.transition_readiness }}
+        </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- ── Left: Score breakdown + Strengths/Gaps ── -->
+    <div class="lg:col-span-2 space-y-6">
+
+      <!-- 6 Sub-score cards -->
+      <div class="card p-6">
+        <h3 class="text-xs font-semibold text-slate uppercase tracking-widest mb-5">Score Breakdown</h3>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {% with scores=analysis %}
+          {% for label, val in scores.result_json.items %}
+          {% endfor %}
+          {% endwith %}
+
+          <!-- Technical -->
+          <div class="text-center p-4 bg-black/2 rounded-xl">
+            <p class="text-xs text-slate uppercase tracking-wider mb-2">Technical</p>
+            <p class="font-display text-3xl font-bold text-ink">{{ analysis.technical_skills_score|default:"—" }}<span class="text-sm text-slate font-normal">/10</span></p>
+          </div>
+          <!-- Soft Skills -->
+          <div class="text-center p-4 bg-black/2 rounded-xl">
+            <p class="text-xs text-slate uppercase tracking-wider mb-2">Soft Skills</p>
+            <p class="font-display text-3xl font-bold text-ink">{{ analysis.soft_skills_score|default:"—" }}<span class="text-sm text-slate font-normal">/10</span></p>
+          </div>
+          <!-- Experience -->
+          <div class="text-center p-4 bg-black/2 rounded-xl">
+            <p class="text-xs text-slate uppercase tracking-wider mb-2">Experience</p>
+            <p class="font-display text-3xl font-bold text-ink">{{ analysis.experience_score|default:"—" }}<span class="text-sm text-slate font-normal">/10</span></p>
+          </div>
+          <!-- Domain -->
+          <div class="text-center p-4 bg-black/2 rounded-xl">
+            <p class="text-xs text-slate uppercase tracking-wider mb-2">Domain</p>
+            <p class="font-display text-3xl font-bold text-ink">{{ analysis.domain_knowledge_score|default:"—" }}<span class="text-sm text-slate font-normal">/10</span></p>
+          </div>
+          <!-- Project Relevance -->
+          <div class="text-center p-4 bg-gold/8 rounded-xl border border-gold/20">
+            <p class="text-xs text-gold uppercase tracking-wider mb-2">Project Rel.</p>
+            <p class="font-display text-3xl font-bold text-ink">{{ analysis.project_relevance_score|default:"—" }}<span class="text-sm text-slate font-normal">/10</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strengths -->
+      {% if analysis.strengths %}
+      <div class="card p-6">
+        <h3 class="text-xs font-semibold text-emerald-700 uppercase tracking-widest mb-4">✅ Strengths</h3>
+        <ul class="space-y-2">
+          {% for s in analysis.strengths %}
+          <li class="flex items-start gap-3 text-sm text-ink">
+            <span class="w-5 h-5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 text-xs mt-0.5">✓</span>
+            {{ s }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Gaps -->
+      {% if analysis.gaps %}
+      <div class="card p-6">
+        <h3 class="text-xs font-semibold text-amber-700 uppercase tracking-widest mb-4">⚠️ Gaps & Upskilling Areas</h3>
+        <ul class="space-y-2">
+          {% for g in analysis.gaps %}
+          <li class="flex items-start gap-3 text-sm text-ink">
+            <span class="w-5 h-5 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0 text-xs mt-0.5">!</span>
+            {{ g }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Upskilling Plan -->
+      {% if analysis.result_json.upskilling_plan %}
+      <div class="card p-6">
+        <h3 class="text-xs font-semibold text-slate uppercase tracking-widest mb-4">📚 Upskilling Plan</h3>
+        <ol class="space-y-2">
+          {% for step in analysis.result_json.upskilling_plan %}
+          <li class="flex items-start gap-3 text-sm text-ink">
+            <span class="w-5 h-5 rounded-full bg-black/5 text-slate flex items-center justify-center flex-shrink-0 text-xs mt-0.5">{{ forloop.counter }}</span>
+            {{ step }}
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ── Right: Recommendation + Actions ─────── -->
+    <div class="space-y-4">
+
+      <!-- Recommendation summary -->
+      <div class="card p-5">
+        <h3 class="text-xs font-semibold text-slate uppercase tracking-widest mb-3">AI Recommendation</h3>
+        <p class="text-sm text-ink/80 leading-relaxed">{{ analysis.recommendation_summary|default:"No recommendation generated." }}</p>
+      </div>
+
+      <!-- Talking points -->
+      {% if analysis.result_json.talking_points %}
+      <div class="card p-5">
+        <h3 class="text-xs font-semibold text-slate uppercase tracking-widest mb-3">💬 Manager Talking Points</h3>
+        <ul class="space-y-2">
+          {% for tp in analysis.result_json.talking_points %}
+          <li class="text-xs text-slate leading-relaxed border-l-2 border-gold/40 pl-3">{{ tp }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Action card -->
+      <div class="card p-5 border-2 border-gold/20">
+        <h3 class="text-xs font-semibold text-gold uppercase tracking-widest mb-3">Actions</h3>
+        <div class="space-y-2">
+          <a href="{% url 'workforce:employee_detail' analysis.employee.pk %}" class="w-full btn-secondary text-sm flex items-center justify-center gap-2">
+            👤 View Full Profile
+          </a>
+          <button class="w-full btn-secondary text-sm flex items-center justify-center gap-2 opacity-50 cursor-not-allowed" disabled>
+            🚀 Add to Pipeline <span class="text-xs">(coming soon)</span>
+          </button>
+        </div>
+        <p class="text-xs text-muted mt-3">Requested by {{ analysis.requested_by.get_full_name|default:analysis.requested_by.username|default:"System" }}</p>
+      </div>
+
+      <!-- Back link -->
+      <a href="{% url 'workforce:requirement_detail' analysis.requirement.pk %}" class="block text-center text-sm text-muted hover:text-ink">
+        ← Back to {{ analysis.requirement.title }}
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

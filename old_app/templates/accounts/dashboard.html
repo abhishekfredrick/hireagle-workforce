@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6" x-data="{ jobs: [], candidates: [], loading: true }" x-init="
+        Promise.all([
+            fetch('/api/v1/jobs').then(res => res.json()),
+            fetch('/api/v1/candidates').then(res => res.json())
+        ]).then(([jobsData, candidatesData]) => {
+            jobs = jobsData.data;
+            candidates = candidatesData.data;
+            loading = false;
+        })
+    ">
+
+    <!-- Header -->
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                Dashboard
+            </h2>
+        </div>
+        <div class="mt-4 flex md:mt-0 md:ml-4">
+            <a href="/jobs/new"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-indigo-700">
+                <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Create New Requirement
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Total Active Jobs Card -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dt class="text-sm font-medium text-gray-500 truncate">Total Active Jobs</dt>
+                        <dd class="text-lg font-medium text-gray-900">
+                            <template x-if="loading"><span
+                                    class="skeleton inline-block w-10 h-6">&nbsp;</span></template>
+                            <template x-if="!loading"><span x-text="jobs.length"></span></template>
+                        </dd>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Candidates Card -->
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div class="ml-5 w-0 flex-1">
+                        <dt class="text-sm font-medium text-gray-500 truncate">Total Candidates</dt>
+                        <dd class="text-lg font-medium text-gray-900">
+                            <template x-if="loading"><span
+                                    class="skeleton inline-block w-10 h-6">&nbsp;</span></template>
+                            <template x-if="!loading"><span x-text="candidates.length"></span></template>
+                        </dd>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job List -->
+    <div class="bg-white shadow overflow-hidden sm:rounded-md">
+        <div class="px-4 py-5 border-b border-gray-200 sm:px-6">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">Recent Job Requisitions</h3>
+        </div>
+        <ul class="divide-y divide-gray-200">
+            <!-- Skeleton rows while loading -->
+            <template x-if="loading">
+                <li>
+                    <div class="px-4 py-4 sm:px-6 space-y-8">
+                        <template x-for="i in 3" :key="i">
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <div class="skeleton h-4 w-48">&nbsp;</div>
+                                    <div class="skeleton h-5 w-14">&nbsp;</div>
+                                </div>
+                                <div class="flex justify-between">
+                                    <div class="skeleton h-3 w-32">&nbsp;</div>
+                                    <div class="skeleton h-3 w-28">&nbsp;</div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </li>
+            </template>
+            <template x-for="job in jobs" :key="job.id">
+                <li>
+                    <a :href="'/jobs/' + job.id" class="block hover:bg-gray-50">
+                        <div class="px-4 py-4 sm:px-6">
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm font-medium text-primary truncate" x-text="job.title"></p>
+                                <div class="ml-2 flex-shrink-0 flex">
+                                    <p
+                                        class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                        Active
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="mt-2 sm:flex sm:justify-between">
+                                <div class="sm:flex">
+                                    <p class="flex items-center text-sm text-gray-500">
+                                        <svg class="flex-shrink-0 mr-1.5 h-5 w-5 text-gray-400" fill="none"
+                                            stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4">
+                                            </path>
+                                        </svg>
+                                        <span x-text="job.company || 'Unknown Company'"></span>
+                                    </p>
+                                </div>
+                                <div class="mt-2 flex items-center text-sm text-gray-500 sm:mt-0">
+                                    <svg class="flex-shrink-0 mr-1.5 h-5 w-5 text-gray-400" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                                        </path>
+                                    </svg>
+                                    <p>Created on <time :datetime="job.created_at"
+                                            x-text="new Date(job.created_at).toLocaleDateString()"></time></p>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </li>
+            </template>
+            <template x-if="!loading && jobs.length === 0">
+                <li class="px-4 py-8 text-center text-gray-500">
+                    No jobs found. Create one to get started!
+                </li>
+            </template>
+        </ul>
+    </div>
+</div>
+{% endblock %}

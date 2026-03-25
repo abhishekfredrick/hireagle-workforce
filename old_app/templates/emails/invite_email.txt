@@ -1,0 +1,34 @@
+{% if email_changed %}
+Your HireAgle Login Email Has Been Updated — {{ org_name }}
+{% else %}
+You've Been Invited to Join {{ org_name }} on HireAgle
+{% endif %}
+
+{% if email_changed %}
+An admin at {{ org_name }} has updated your HireAgle login email address.
+Please use the link below to access your account. Your previous invite link is no longer valid.
+{% else %}
+Hi,
+
+{{ invited_by_name }} has invited you to join the {{ org_name }} workspace on HireAgle as a {{ role_display }}.
+
+Click the link below to accept your invitation and access your account:
+{% endif %}
+
+{{ invite_url }}
+
+---
+Invite details:
+  Organisation : {{ org_name }}
+  Your Role    : {{ role_display }}
+  Invited by   : {{ invited_by_name }}
+  Expires on   : {{ expires_at|date:"F j, Y" }}
+---
+
+If you didn't expect this email, you can safely ignore it.
+
+Having trouble? Copy and paste the link above directly into your browser.
+
+Questions? Contact us at {{ support_email }}
+
+© 2026 HireAgle. All rights reserved.

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}My Interviews{% endblock %}
+
+{% block content %}
+<div x-data="interviewerDashboard()" x-init="init()" class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">My Interviews</h1>
+            <p class="text-sm text-gray-500 mt-1">Candidates assigned to your interview stages</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="text-sm text-gray-500" x-text="candidates.length + ' candidate(s)'"></span>
+        </div>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div x-show="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <template x-for="i in 6">
+            <div class="bg-white rounded-xl border border-gray-100 p-5 space-y-3">
+                <div class="skeleton h-5 w-3/4"></div>
+                <div class="skeleton h-4 w-1/2"></div>
+                <div class="skeleton h-4 w-2/3"></div>
+            </div>
+        </template>
+    </div>
+
+    <!-- Empty state -->
+    <div x-show="!loading && candidates.length === 0" class="text-center py-16">
+        <svg class="w-16 h-16 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <h3 class="mt-3 text-lg font-semibold text-gray-700">No candidates assigned yet</h3>
+        <p class="text-sm text-gray-400 mt-1">Candidates will appear here when HR assigns you to a pipeline stage.</p>
+    </div>
+
+    <!-- Candidate cards grid -->
+    <div x-show="!loading && candidates.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <template x-for="c in candidates" :key="c.app_id">
+            <div class="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow p-5 cursor-pointer"
+                @click="goToAnalysis(c)">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                            :style="'background:' + (c.score >= 70 ? '#059669' : c.score >= 60 ? '#d97706' : c.score >= 45 ? '#ea580c' : '#dc2626')">
+                            <span x-text="(c.candidate_name?.[0] || '?')"></span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900" x-text="c.candidate_name"></p>
+                            <p class="text-xs text-gray-500" x-text="c.candidate_email"></p>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold"
+                        :class="c.score >= 70 ? 'bg-emerald-100 text-emerald-800' : c.score >= 60 ? 'bg-yellow-100 text-yellow-800' : c.score >= 45 ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'"
+                        x-text="c.score + '%'"></span>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                        </svg>
+                        <span x-text="c.job_title" class="truncate"></span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                        </svg>
+                        <span class="font-medium" :style="'color:' + (c.stage_color || '#6366f1')"
+                            x-text="c.stage_name"></span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-gray-400">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span
+                            x-text="'Entered ' + new Date(c.entered_at).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'})"></span>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+
+<script>
+    function interviewerDashboard() {
+        return {
+            candidates: [],
+            loading: true,
+
+            async init() {
+                try {
+                    const res = await fetch('/api/v1/interviewer/my-candidates/');
+                    const data = await res.json();
+                    if (data.status === 'success') this.candidates = data.data;
+                } catch (e) { console.error(e); }
+                finally { this.loading = false; }
+            },
+
+            goToAnalysis(c) {
+                if (c.analysis_id) {
+                    window.location.href = `/analysis/${c.analysis_id}`;
+                }
+            },
+        };
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Bulk Jobs — Background Task History{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+  <div class="mb-6">
+    <p class="text-xs font-medium text-gold uppercase tracking-wider mb-1">System</p>
+    <h1 class="font-display text-3xl font-semibold text-ink mb-1">Background Jobs</h1>
+    <p class="text-sm text-slate">Audit trail of all background AI analysis batches.</p>
+  </div>
+
+  {% if jobs %}
+  <div class="card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50/60 text-xs text-slate uppercase tracking-wider border-b border-black/5">
+          <tr>
+            <th class="px-5 py-3 text-left">Batch</th>
+            <th class="px-4 py-3 text-left">Role</th>
+            <th class="px-4 py-3 text-center">Progress</th>
+            <th class="px-4 py-3 text-center">Status</th>
+            <th class="px-4 py-3 text-left">Started</th>
+            <th class="px-4 py-3 text-left">Completed</th>
+            <th class="px-4 py-3 text-right">Detail</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/4">
+          {% for job in jobs %}
+          <tr class="hover:bg-black/2 transition-colors">
+            <td class="px-5 py-4">
+              <p class="font-medium text-ink font-mono text-xs">{{ job.pk|slice:":8" }}…</p>
+              <p class="text-xs text-slate">{{ job.get_operation_display }}</p>
+            </td>
+            <td class="px-4 py-4">
+              {% if job.requirement %}
+              <a href="{% url 'workforce:requirement_detail' job.requirement.pk %}" class="text-sm text-gold hover:underline">{{ job.requirement.title }}</a>
+              {% else %}
+              <span class="text-muted text-xs">—</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-4 text-center">
+              <div class="flex items-center gap-2 justify-center">
+                <div class="w-24 bg-black/8 rounded-full h-1.5 overflow-hidden">
+                  <div class="h-1.5 rounded-full
+                    {% if job.status == 'done' %}bg-emerald-500
+                    {% elif job.status == 'failed' %}bg-red-400
+                    {% else %}bg-gold{% endif %}"
+                    style="width: {{ job.progress_pct }}%"></div>
+                </div>
+                <span class="text-xs text-slate">{{ job.done_items }}/{{ job.total_items }}</span>
+              </div>
+            </td>
+            <td class="px-4 py-4 text-center">
+              <span class="text-xs px-2 py-1 rounded-full font-medium
+                {% if job.status == 'done' %}bg-emerald-50 text-emerald-700
+                {% elif job.status == 'running' %}bg-amber-50 text-amber-700
+                {% elif job.status == 'failed' %}bg-red-50 text-red-700
+                {% else %}bg-slate-100 text-slate{% endif %}">
+                {{ job.get_status_display }}
+              </span>
+            </td>
+            <td class="px-4 py-4 text-xs text-slate">{{ job.created_at|date:"M d, H:i" }}</td>
+            <td class="px-4 py-4 text-xs text-slate">
+              {% if job.completed_at %}{{ job.completed_at|date:"M d, H:i" }}{% else %}—{% endif %}
+            </td>
+            <td class="px-4 py-4 text-right">
+              <a href="{% url 'engine:bulk_job_detail' job.pk %}" class="text-xs text-gold hover:underline font-medium">View →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card p-12 text-center">
+    <span class="text-4xl mb-4 block">📋</span>
+    <h3 class="font-display text-xl font-semibold text-ink mb-2">No Background Jobs Yet</h3>
+    <p class="text-sm text-slate">Background AI analysis batches will appear here once you run your first analysis.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

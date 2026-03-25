@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Requirements{% endblock %}
+
+{% block content %}
+<div x-data="requirementsList()" x-init="init()" class="space-y-6">
+
+    <!-- Header -->
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">Requirements</h2>
+            <p class="mt-1 text-sm text-gray-500">Manage job requirements and descriptions</p>
+        </div>
+        <div class="mt-4 flex md:mt-0 md:ml-4">
+            {% if user_role != 'interviewer' %}
+            <a href="/jobs/new"
+                class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-indigo-700">
+                <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Create New Requirement
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Jobs List -->
+    <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+        <ul class="divide-y divide-gray-200">
+            <!-- Skeleton rows while loading -->
+            <template x-if="loading">
+                <li>
+                    <div class="px-4 py-4 sm:px-6 space-y-6">
+                        <template x-for="i in 4" :key="i">
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="skeleton h-4 w-52 mb-2">&nbsp;</div>
+                                        <div class="skeleton h-3 w-32">&nbsp;</div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <div class="skeleton h-3 w-24">&nbsp;</div>
+                                        <div class="skeleton h-4 w-4 rounded">&nbsp;</div>
+                                    </div>
+                                </div>
+                                <div class="skeleton h-3 w-36">&nbsp;</div>
+                            </div>
+                        </template>
+                    </div>
+                </li>
+            </template>
+            <template x-for="job in paginatedJobs" :key="job.id">
+                <li class="hover:bg-gray-50">
+                    <a :href="'/jobs/' + job.id" class="block px-4 py-4 sm:px-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-primary truncate" x-text="job.title"></p>
+                                <p class="text-sm text-gray-500" x-text="job.company"></p>
+                            </div>
+                            <div class="ml-4 flex-shrink-0 flex items-center space-x-4">
+                                <span class="text-xs text-gray-400"
+                                    x-text="new Date(job.created_at).toLocaleDateString()"></span>
+                                <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 5l7 7-7 7" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <p class="text-xs text-gray-400" x-text="job.location || 'No location specified'"></p>
+                        </div>
+                    </a>
+                </li>
+            </template>
+            <li x-show="!loading && !jobs.length" class="px-4 py-8 text-center text-gray-500">
+                No requirements found. Create your first one!
+            </li>
+        </ul>
+    </div>
+
+    <!-- Pagination -->
+    <div x-show="totalPages > 1"
+        class="flex items-center justify-between bg-white px-4 py-3 rounded-lg shadow-sm border border-gray-100">
+        <div class="text-sm text-gray-500">
+            Showing <span class="font-semibold text-gray-700" x-text="((currentPage - 1) * perPage) + 1"></span>
+            – <span class="font-semibold text-gray-700" x-text="Math.min(currentPage * perPage, jobs.length)"></span>
+            of <span class="font-semibold text-gray-700" x-text="jobs.length"></span>
+        </div>
+        <div class="flex items-center gap-2">
+            <button @click="currentPage = Math.max(1, currentPage - 1)" :disabled="currentPage === 1"
+                class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                Previous
+            </button>
+            <span class="text-xs text-gray-500 px-2" x-text="'Page ' + currentPage + ' of ' + totalPages"></span>
+            <button @click="currentPage = Math.min(totalPages, currentPage + 1)" :disabled="currentPage === totalPages"
+                class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                Next
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function requirementsList() {
+        return {
+            jobs: [],
+            loading: true,
+            currentPage: 1,
+            perPage: 10,
+
+            get totalPages() {
+                return Math.max(1, Math.ceil(this.jobs.length / this.perPage));
+            },
+
+            get paginatedJobs() {
+                const start = (this.currentPage - 1) * this.perPage;
+                return this.jobs.slice(start, start + this.perPage);
+            },
+
+            async init() {
+                try {
+                    const res = await fetch('/api/v1/jobs');
+                    const data = await res.json();
+                    this.jobs = data.data || [];
+                } catch (e) {
+                    console.error('Failed to fetch jobs', e);
+                } finally {
+                    this.loading = false;
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

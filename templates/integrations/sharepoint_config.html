@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}SharePoint Connection — Settings{% endblock %}
+{% block nav_settings %}active{% endblock %}
+
+{% block content %}
+<!-- Breadcrumbs -->
+<div class="mb-6 flex items-center gap-2 text-sm text-slate">
+  <a href="{% url 'integrations:hub' %}" class="hover:text-ink font-medium transition-colors">Settings</a>
+  <span class="text-slate-300">/</span>
+  <a href="{% url 'integrations:hub' %}" class="hover:text-ink font-medium transition-colors">Integrations</a>
+  <span class="text-slate-300">/</span>
+  <span class="text-ink font-semibold">SharePoint</span>
+</div>
+
+<div class="mb-8">
+  <h1 class="font-display text-4xl font-semibold text-ink flex items-center gap-4">
+    <img src="{% static 'sharepoint.png' %}" alt="SharePoint" class="w-10 h-10 object-contain" />
+    Microsoft SharePoint
+  </h1>
+  <p class="text-sm text-slate mt-2">Configure Azure AD credentials and select a SharePoint folder to bulk-import internal employee resumes.</p>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+  <div class="mb-6 px-5 py-3 rounded-xl text-sm font-medium
+    {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+    {% elif message.tags == 'success' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+    {% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
+    {{ message }}
+  </div>
+  {% endfor %}
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+  <!-- ── Main Config Form (2/3 width) ─────────────────────────────────── -->
+  <div class="lg:col-span-2 space-y-6">
+    <div class="card p-8">
+
+      <!-- Header row with status badge -->
+      <div class="flex items-center justify-between mb-8 pb-6 border-b border-slate-100">
+        <h2 class="font-semibold text-lg text-ink">Connection Details</h2>
+        {% if sp_config.is_connected %}
+          <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Connected
+          </span>
+        {% elif sp_config.status == 'error' %}
+          <span class="inline-flex items-center gap-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-semibold px-3 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 inline-block"></span> Error
+          </span>
+        {% else %}
+          <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-500 border border-slate-200 text-xs font-semibold px-3 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400 inline-block"></span> Not Connected
+          </span>
+        {% endif %}
+      </div>
+
+      {% if sp_config.is_connected %}
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-8">
+          <h3 class="text-blue-800 font-semibold text-sm mb-1">Configuration Locked</h3>
+          <p class="text-xs text-blue-700/80">Credentials are encrypted and verified. Disconnect to edit.</p>
+        </div>
+      {% endif %}
+
+      {% if sp_config.error_message %}
+        <div class="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-xs text-red-700 mb-8">
+          <strong>Last error:</strong> {{ sp_config.error_message }}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'integrations:sharepoint_connect' %}">
+        {% csrf_token %}
+
+        <!-- Section: Azure App Credentials -->
+        <div class="mb-2">
+          <p class="text-xs font-bold uppercase tracking-widest text-slate mb-5">
+            Step 1 — Azure App Credentials
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase tracking-widest text-slate mb-2">Azure Tenant ID</label>
+              <input type="text" name="tenant_id"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                value="{{ sp_creds.tenant_id }}"
+                {% if sp_config.is_connected %}disabled{% endif %}
+                class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-ink disabled:bg-slate-50 disabled:text-slate-500 placeholder-slate/40 focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink transition-colors"
+                required>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-widest text-slate mb-2">Application (Client) ID</label>
+              <input type="text" name="client_id"
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                value="{{ sp_creds.client_id }}"
+                {% if sp_config.is_connected %}disabled{% endif %}
+                class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-ink disabled:bg-slate-50 disabled:text-slate-500 placeholder-slate/40 focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink transition-colors"
+                required>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-widest text-slate mb-2">Client Secret</label>
+              <input type="password" name="client_secret"
+                placeholder="Your client secret value"
+                {% if sp_config.is_connected %}disabled value="************************"{% endif %}
+                class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-ink disabled:bg-slate-50 disabled:text-slate-500 placeholder-slate/40 focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink transition-colors"
+                required>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="border-t border-slate-100 my-8"></div>
+
+        <!-- Section: SharePoint Folder -->
+        <div x-data="folderChecker()" class="mb-2">
+          <p class="text-xs font-bold uppercase tracking-widest text-slate mb-5">
+            Step 2 — SharePoint Folder
+          </p>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-widest text-slate mb-2">SharePoint Folder URL</label>
+              <div class="flex gap-3">
+                <input type="url" name="folder_url"
+                  x-model="folderUrl"
+                  placeholder="https://yourcompany.sharepoint.com/sites/HR/Shared Documents/Resumes"
+                  value="{{ sp_creds.source_url }}"
+                  {% if sp_config.is_connected %}disabled{% endif %}
+                  class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm text-ink disabled:bg-slate-50 disabled:text-slate-500 placeholder-slate/40 focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink transition-colors"
+                  required>
+
+                {% if sp_config.is_connected %}
+                  <!-- Check button for changing folder while already connected -->
+                  <button type="button"
+                    @click="checkFolder()"
+                    :disabled="checking || !folderUrl"
+                    class="flex-shrink-0 border border-slate-200 hover:border-[#0078D4] hover:text-[#0078D4] text-slate text-sm font-medium px-4 py-2 rounded-xl transition-colors disabled:opacity-50">
+                    <span x-show="!checking">Check</span>
+                    <span x-show="checking">...</span>
+                  </button>
+                {% endif %}
+              </div>
+              <p class="text-xs text-slate mt-2">
+                Copy the URL from your browser when you have the folder open in SharePoint.
+                Example: <span class="font-mono text-slate-500">https://contoso.sharepoint.com/sites/HR/Shared Documents/Resumes</span>
+              </p>
+            </div>
+
+            <!-- Live folder preview (shown after "Check" or after connection) -->
+            {% if sp_config.is_connected and sp_creds.folder_name %}
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
+                <svg class="w-8 h-8 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v8.25m19.5 0v3a2.25 2.25 0 0 1-2.25 2.25H4.5A2.25 2.25 0 0 1 2.25 17.25v-3" />
+                </svg>
+                <div>
+                  <p class="font-semibold text-emerald-800 text-sm">{{ sp_creds.folder_name }}</p>
+                  <p class="text-xs text-emerald-700">
+                    {{ sp_creds.site_name }}
+                    {% if sp_creds.file_count %} &middot; {{ sp_creds.file_count|default:0 }} items{% endif %}
+                    {% if sp_creds.folder_path %} &middot; <span class="font-mono">{{ sp_creds.folder_path }}</span>{% endif %}
+                  </p>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- AJAX folder preview (shown after "Check" button click) -->
+            <template x-if="folderInfo && folderInfo.ok">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-3">
+                <svg class="w-8 h-8 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v8.25m19.5 0v3a2.25 2.25 0 0 1-2.25 2.25H4.5A2.25 2.25 0 0 1 2.25 17.25v-3" />
+                </svg>
+                <div>
+                  <p class="font-semibold text-emerald-800 text-sm" x-text="folderInfo.folder_name"></p>
+                  <p class="text-xs text-emerald-700">
+                    <span x-text="folderInfo.site_name"></span>
+                    &middot; <span x-text="folderInfo.file_count.toLocaleString()"></span> items
+                    &middot; <span class="font-mono" x-text="folderInfo.folder_path"></span>
+                  </p>
+                </div>
+              </div>
+            </template>
+
+            <template x-if="folderInfo && !folderInfo.ok">
+              <div class="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700" x-text="folderInfo.error"></div>
+            </template>
+
+          </div>
+        </div>
+
+        <!-- Form action -->
+        {% if not sp_config.is_connected %}
+          <div class="pt-6 mt-8 border-t border-slate-100 flex items-center justify-between">
+            <p class="text-xs text-slate max-w-sm">
+              Credentials are encrypted and stored securely in the database. Only the encryption key lives in the server environment.
+            </p>
+            <button type="submit"
+              class="bg-[#0078D4] hover:bg-[#0063B1] text-white font-semibold text-sm px-8 py-3 rounded-xl transition-colors shadow-sm flex-shrink-0 ml-6">
+              Verify &amp; Connect
+            </button>
+          </div>
+        {% endif %}
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Sidebar (1/3 width) ──────────────────────────────────────────── -->
+  <div class="lg:col-span-1 space-y-6" x-data="syncPanel()">
+
+    <!-- Sync Panel -->
+    <div class="card p-6">
+      <h3 class="font-bold text-ink mb-4 text-sm">Sync</h3>
+
+      {% if sp_config.is_connected %}
+
+        <!-- Folder info pill -->
+        {% if sp_creds.folder_name %}
+          <div class="flex items-center gap-2 mb-5 p-3 bg-slate-50 rounded-xl border border-slate-100">
+            <svg class="w-4 h-4 text-slate flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v8.25m19.5 0v3a2.25 2.25 0 0 1-2.25 2.25H4.5A2.25 2.25 0 0 1 2.25 17.25v-3" />
+            </svg>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-ink truncate">{{ sp_creds.folder_name }}</p>
+              <p class="text-[10px] text-slate truncate">{{ sp_creds.site_name }}</p>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Last sync stats -->
+        {% if sp_latest_log %}
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-2 h-2 rounded-full flex-shrink-0
+              {% if sp_latest_log.result == 'success' %}bg-emerald-500
+              {% elif sp_latest_log.result == 'partial' %}bg-amber-400
+              {% elif sp_latest_log.result == 'failed' %}bg-red-500
+              {% else %}bg-blue-400 animate-pulse{% endif %}">
+            </span>
+            <span class="text-sm text-slate font-medium">
+              {% if sp_latest_log.result == 'running' %}
+                In progress…
+              {% else %}
+                Last synced {{ sp_latest_log.started_at|timesince }} ago
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-5">
+            <div class="bg-slate-50 rounded-xl p-3 text-center border border-slate-100">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-slate mb-1">Found</div>
+              <div class="text-xl font-display font-semibold text-ink">{{ sp_latest_log.files_found }}</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-3 text-center border border-emerald-100">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-800 mb-1">Synced</div>
+              <div class="text-xl font-display font-semibold text-emerald-600">{{ sp_latest_log.files_ok }}</div>
+            </div>
+          </div>
+
+          {% if sp_latest_log.files_failed > 0 %}
+            <div class="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-200 font-medium mb-4">
+              {{ sp_latest_log.files_failed }} file{{ sp_latest_log.files_failed|pluralize }} failed. Check application logs.
+            </div>
+          {% endif %}
+
+        {% else %}
+          <p class="text-slate text-sm mb-5">No syncs run yet.</p>
+        {% endif %}
+
+        <!-- Progress bar (visible while syncing) -->
+        <div x-show="syncing" class="mb-4">
+          <div class="flex justify-between text-xs text-slate mb-1">
+            <span>Processing resumes…</span>
+            <span x-text="`${pct}%`"></span>
+          </div>
+          <div class="bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div class="bg-[#0078D4] h-2 rounded-full transition-all duration-500"
+                 :style="`width: ${pct}%`"></div>
+          </div>
+          <p class="text-xs text-slate mt-1.5"
+             x-text="`${(filesOk + filesFailed).toLocaleString()} of ${filesFound.toLocaleString()} files processed`">
+          </p>
+        </div>
+
+        <!-- Sync button -->
+        <button
+          @click="triggerSync()"
+          :disabled="syncing"
+          class="w-full bg-[#0078D4] hover:bg-[#0063B1] disabled:opacity-60 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" :class="syncing ? 'animate-spin' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          <span x-text="syncing ? 'Syncing…' : 'Sync Now'"></span>
+        </button>
+
+        <p class="text-[10px] text-slate text-center mt-3 leading-relaxed">
+          Only new or changed files are fetched (Graph delta protocol). Runs fully in the background.
+        </p>
+
+      {% else %}
+        <p class="text-slate text-sm">Connect SharePoint above to enable syncing.</p>
+      {% endif %}
+    </div>
+
+    <!-- Danger Zone -->
+    {% if sp_config.is_connected %}
+      <div class="card p-6 border-red-100">
+        <h3 class="font-bold text-red-600 mb-2 text-sm">Danger Zone</h3>
+        <p class="text-xs text-slate mb-4">
+          Disconnecting clears all credentials and resets the delta token.
+          The next sync after reconnecting will re-import all files.
+        </p>
+        <form method="post" action="{% url 'integrations:sharepoint_disconnect' %}">
+          {% csrf_token %}
+          <button type="submit"
+            class="w-full text-center text-sm font-medium text-red-600 border border-red-200 rounded-xl py-2.5 hover:bg-red-50 hover:border-red-300 transition-colors"
+            onclick="return confirm('Disconnect SharePoint and wipe all credentials? You will need to reconnect and the next sync will re-process all files.')">
+            Disconnect SharePoint
+          </button>
+        </form>
+      </div>
+    {% endif %}
+
+  </div><!-- /sidebar -->
+
+</div>
+
+{# Data island — Django renders all template values here so the JS block stays pure. #}
+<div id="sp-config-data" class="hidden"
+  data-validate-url="{% url 'integrations:sharepoint_validate_folder' %}"
+  data-sync-url="{% url 'integrations:sharepoint_sync' %}"
+  data-status-url="{% url 'integrations:sharepoint_sync_status' %}"
+  data-source-url="{{ sp_creds.source_url|escapejs }}"
+  data-files-found="{{ sp_latest_log.files_found|default:0 }}"
+  data-files-ok="{{ sp_latest_log.files_ok|default:0 }}"
+  data-files-failed="{{ sp_latest_log.files_failed|default:0 }}">
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  // Read all Django-rendered values from the data island — keeps this block pure JS.
+  const cfg = document.getElementById('sp-config-data').dataset;
+
+  // CSRF token — read from the Django cookie so all AJAX POSTs are authenticated.
+  window.csrfToken = (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]*)/) || [])[1] || '';
+
+  // ── Folder URL checker (AJAX) ────────────────────────────────────────────
+  window.folderChecker = function () {
+    return {
+      folderUrl:  cfg.sourceUrl,
+      checking:   false,
+      folderInfo: null,
+
+      async checkFolder() {
+        if (!this.folderUrl) return;
+        this.checking   = true;
+        this.folderInfo = null;
+        try {
+          const r = await fetch(cfg.validateUrl, {
+            method: 'POST',
+            headers: {
+              'X-CSRFToken': window.csrfToken,
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams({ folder_url: this.folderUrl }),
+          });
+          this.folderInfo = await r.json();
+        } catch {
+          this.folderInfo = { ok: false, error: 'Network error — please try again.' };
+        } finally {
+          this.checking = false;
+        }
+      },
+    };
+  };
+
+  // ── Live sync progress panel ─────────────────────────────────────────────
+  window.syncPanel = function () {
+    return {
+      syncing:     false,
+      filesFound:  parseInt(cfg.filesFound,  10) || 0,
+      filesOk:     parseInt(cfg.filesOk,     10) || 0,
+      filesFailed: parseInt(cfg.filesFailed, 10) || 0,
+
+      get pct() {
+        return this.filesFound
+          ? Math.round((this.filesOk + this.filesFailed) / this.filesFound * 100)
+          : 0;
+      },
+
+      async triggerSync() {
+        this.syncing     = true;
+        this.filesFound  = 0;
+        this.filesOk     = 0;
+        this.filesFailed = 0;
+
+        try {
+          const r = await fetch(cfg.syncUrl, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': window.csrfToken },
+          });
+          const data = await r.json();
+          if (data.ok) {
+            this.poll();
+          } else {
+            alert(data.error || 'Failed to start sync.');
+            this.syncing = false;
+          }
+        } catch {
+          alert('Network error — please try again.');
+          this.syncing = false;
+        }
+      },
+
+      async poll() {
+        try {
+          const r    = await fetch(cfg.statusUrl);
+          const data = await r.json();
+          const log  = data.last_sync || {};
+
+          this.filesFound  = log.files_found  || 0;
+          this.filesOk     = log.files_ok     || 0;
+          this.filesFailed = log.files_failed || 0;
+
+          if (!log.result || log.result === 'running') {
+            setTimeout(() => this.poll(), 3000);
+          } else {
+            this.syncing = false;
+            window.location.reload();
+          }
+        } catch {
+          setTimeout(() => this.poll(), 5000);
+        }
+      },
+    };
+  };
+
+}());
+</script>
+{% endblock %}

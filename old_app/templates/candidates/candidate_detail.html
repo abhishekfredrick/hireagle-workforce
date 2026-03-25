@@ -1,0 +1,526 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="candidateDetail()" x-init="init()" class="space-y-6">
+
+    <!-- Back button -->
+    <a href="/candidates"
+        class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors group">
+        <svg class="w-4 h-4 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Back to Candidates
+    </a>
+
+    <!-- Header -->
+    <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+        <div class="px-4 py-5 sm:px-6 flex justify-between items-center">
+            <div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900" x-text="data.first_name + ' ' + data.last_name">
+                    Loading...</h3>
+                <p class="mt-1 max-w-2xl text-sm text-gray-500" x-text="data.email"></p>
+            </div>
+            <div class="flex space-x-3">
+                <button @click="showEditModal = true"
+                    class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-indigo-700">
+                    Edit Profile
+                </button>
+                <a :href="'/api/v1/candidates/' + candidateId + '/resume'" target="_blank"
+                    class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                    View Resume PDF
+                </a>
+                <button @click="deleteCandidate()"
+                    class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-gray-200">
+        <nav class="-mb-px flex space-x-8">
+            <button @click="activeTab = 'profile'"
+                :class="activeTab === 'profile' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Profile
+            </button>
+            <button @click="activeTab = 'pipeline'"
+                :class="activeTab === 'pipeline' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                class="whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm transition-colors">
+                Pipeline
+                <span x-show="pipelineApps.length"
+                    class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700"
+                    x-text="pipelineApps.length"></span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ===================== PROFILE TAB ===================== -->
+    <div x-show="activeTab === 'profile'" x-transition class="space-y-6">
+
+        <!-- Basic Info -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="border-t border-gray-200 px-4 py-5 sm:px-6">
+                <dl class="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2">
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Full name</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="data.first_name + ' ' + data.last_name"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Role</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="data.role || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Email address</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="data.email"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Phone</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="data.phone || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Location</dt>
+                        <dd class="mt-1 text-sm text-gray-900" x-text="data.location || 'N/A'"></dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-gray-500">Links</dt>
+                        <dd class="mt-1 text-sm text-gray-900 flex space-x-4">
+                            <a x-show="data.linkedin_url" :href="data.linkedin_url" target="_blank"
+                                class="text-blue-600 hover:underline">LinkedIn</a>
+                            <a x-show="data.github_url" :href="data.github_url" target="_blank"
+                                class="text-gray-800 hover:underline">GitHub</a>
+                            <a x-show="data.portfolio_url" :href="data.portfolio_url" target="_blank"
+                                class="text-indigo-600 hover:underline">Portfolio</a>
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Salary Status (from pipeline CTC data) -->
+        <div x-show="salaryData.length > 0" class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                <h3 class="text-lg leading-6 font-medium text-gray-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Salary Status
+                </h3>
+            </div>
+            <div class="divide-y divide-gray-100">
+                <template x-for="s in salaryData" :key="s.job_id">
+                    <div class="px-4 py-4 sm:px-6">
+                        <div class="flex items-center justify-between mb-1">
+                            <p class="text-sm font-medium text-gray-900" x-text="s.job_title"></p>
+                            <span
+                                class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600"
+                                x-text="s.current_stage_name"></span>
+                        </div>
+                        <div class="flex items-center gap-6 text-sm flex-wrap">
+                            <div x-show="s.current_ctc">
+                                <span class="text-xs text-gray-500">Current CTC: </span>
+                                <span class="font-semibold text-gray-800"
+                                    x-text="'₹' + Number(s.current_ctc).toLocaleString('en-IN')"></span>
+                            </div>
+                            <div x-show="s.expected_ctc">
+                                <span class="text-xs text-gray-500">Expected CTC: </span>
+                                <span class="font-semibold text-gray-800"
+                                    x-text="'₹' + Number(s.expected_ctc).toLocaleString('en-IN')"></span>
+                            </div>
+                            <div x-show="s.current_ctc && s.expected_ctc">
+                                <span class="text-xs text-gray-500">Hike: </span>
+                                <span class="font-semibold"
+                                    :class="((s.expected_ctc - s.current_ctc) / s.current_ctc * 100) > 30 ? 'text-orange-600' : 'text-emerald-600'"
+                                    x-text="((s.expected_ctc - s.current_ctc) / s.current_ctc * 100).toFixed(0) + '%'"></span>
+                            </div>
+                            <div x-show="s.notice_period_display">
+                                <span class="text-xs text-gray-500">Notice Period: </span>
+                                <span class="font-semibold text-gray-800" x-text="s.notice_period_display"></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Skills & Highlights -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+                <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Key Skills</h3>
+                </div>
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="flex flex-wrap gap-2">
+                        <template x-if="data.extracted_data && data.extracted_data.skills">
+                            <template
+                                x-for="skill in (data.extracted_data.skills.technical || []).concat(data.extracted_data.skills.soft || [])">
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800"
+                                    x-text="skill"></span>
+                            </template>
+                        </template>
+                        <p x-show="!data.extracted_data?.skills" class="text-sm text-gray-500">No skills extracted.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+                <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Experience Summary</h3>
+                </div>
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="text-sm text-gray-500"
+                        style="display: flex; gap: 10px; justify-content: space-between;">
+                        <div>
+                            <span>Years of Experience: </span>
+                            <span x-text="data.extracted_data?.experience_years || 'N/A'"></span>
+                        </div>
+
+                        <template
+                            x-if="data.extracted_data?.work_experience?.length > 2 && data.extracted_data?.experience_years">
+                            <span>
+                                <span> Avg Exp per company: </span>
+                                <span
+                                    x-text="(data.extracted_data.experience_years / data.extracted_data.work_experience.length).toFixed(1) + ' yrs'"
+                                    :class="(data.extracted_data.experience_years / data.extracted_data.work_experience.length) < 1.5 ? 'text-orange-600 font-semibold' : ''">
+                                </span>
+                            </span>
+                        </template>
+                    </div>
+                    <div class="mt-4 space-y-4">
+                        <template x-for="job in data.extracted_data?.work_experience || []">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-900" x-text="job.title"></h4>
+                                <p class="text-xs text-gray-500" x-text="job.company + ' | ' + job.duration"></p>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Education -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Education</h3>
+            </div>
+            <div class="px-4 py-5 sm:p-6">
+                <template x-for="edu in data.extracted_data?.education || []">
+                    <div class="mb-4 last:mb-0">
+                        <h4 class="text-sm font-bold text-gray-900" x-text="edu.degree"></h4>
+                        <p class="text-xs text-gray-500" x-text="edu.institution + ' (' + edu.year + ')'"></p>
+                    </div>
+                </template>
+                <p x-show="!data.extracted_data?.education?.length" class="text-sm text-gray-500">No education
+                    verification.
+                </p>
+            </div>
+        </div>
+
+        <!-- Application / Analysis History -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
+            <div class="px-4 py-5 sm:px-6 border-b border-gray-200">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">Application History & Analysis</h3>
+            </div>
+            <ul class="divide-y divide-gray-200">
+                <template x-for="analysis in data.analyses" :key="analysis.id">
+                    <li class="px-4 py-4 sm:px-6 hover:bg-gray-50 cursor-pointer"
+                        @click="window.location.href = '/analysis/' + analysis.id">
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm font-medium text-indigo-600 truncate" x-text="analysis.job_title"></div>
+                            <div class="ml-2 flex-shrink-0 flex">
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full" :class="analysis.overall_score >= 70 ? 'bg-emerald-100 text-emerald-700' :
+                                            analysis.overall_score >= 60 ? 'bg-yellow-100 text-yellow-700' :
+                                            analysis.overall_score >= 45 ? 'bg-orange-100 text-orange-700' :
+                                            'bg-red-100 text-red-700'" x-text="analysis.overall_score + '% Match'">
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-sm text-gray-500">
+                            Analyzed on <span x-text="new Date(analysis.created_at).toLocaleDateString()"></span>
+                        </div>
+                    </li>
+                </template>
+                <li x-show="!data.analyses?.length" class="px-4 py-4 text-sm text-gray-500">No job analyses found.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ===================== PIPELINE TAB ===================== -->
+    <div x-show="activeTab === 'pipeline'" x-transition class="space-y-4">
+        <template x-for="app in pipelineApps" :key="app.id">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <!-- Job Header -->
+                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold"
+                            style="background:#4f46e5" x-text="(app.job_title || '?')[0].toUpperCase()"></div>
+                        <div>
+                            <a :href="'/jobs/' + app.job_id + '/pipeline?app=' + app.id"
+                                class="text-sm font-bold text-gray-900 hover:text-indigo-600"
+                                x-text="app.job_title"></a>
+                            <p class="text-xs text-gray-400" x-text="app.job_company"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span x-show="app.overall_score" class="px-2 py-0.5 rounded-full text-xs font-bold"
+                            :class="(app.overall_score || 0) >= 70 ? 'bg-emerald-100 text-emerald-700' : (app.overall_score || 0) >= 45 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'"
+                            x-text="app.overall_score + '%'"></span>
+                        <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full"
+                            :style="'background:' + (currentStageColor(app) || '#eee') + '20; color:' + (currentStageColor(app) || '#333')"
+                            x-text="app.current_stage_name"></span>
+                    </div>
+                </div>
+
+                <!-- CTC Info -->
+                <div x-show="app.current_ctc || app.expected_ctc || app.notice_period"
+                    class="px-5 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center gap-6 text-xs flex-wrap">
+                    <div x-show="app.current_ctc">
+                        <span class="text-gray-500">Current CTC: </span>
+                        <span class="font-semibold text-gray-700"
+                            x-text="'₹' + Number(app.current_ctc).toLocaleString('en-IN')"></span>
+                    </div>
+                    <div x-show="app.expected_ctc">
+                        <span class="text-gray-500">Expected CTC: </span>
+                        <span class="font-semibold text-gray-700"
+                            x-text="'₹' + Number(app.expected_ctc).toLocaleString('en-IN')"></span>
+                    </div>
+                    <div x-show="app.current_ctc && app.expected_ctc && Number(app.current_ctc) > 0">
+                        <span class="text-gray-500">Hike: </span>
+                        <span class="font-semibold"
+                            :class="((app.expected_ctc - app.current_ctc) / app.current_ctc * 100) > 30 ? 'text-orange-600' : 'text-emerald-600'"
+                            x-text="((app.expected_ctc - app.current_ctc) / app.current_ctc * 100).toFixed(0) + '%'"></span>
+                    </div>
+                    <div x-show="app.notice_period_display">
+                        <span class="text-gray-500">Notice: </span>
+                        <span class="font-semibold text-gray-700" x-text="app.notice_period_display"></span>
+                    </div>
+                </div>
+
+                <!-- Timeline -->
+                <div class="px-5 py-4">
+                    <p class="text-xs font-semibold text-gray-700 mb-3">Stage Timeline</p>
+                    <div class="ml-1.5 relative">
+                        <div class="absolute left-1.5 top-1 bottom-1 w-px bg-gray-200"></div>
+                        <template x-for="t in app.timeline" :key="t.id">
+                            <div class="flex items-start gap-3 pb-2.5 relative">
+                                <div class="w-3 h-3 rounded-full flex-shrink-0 z-10 mt-0.5"
+                                    :style="'background:' + (t.is_comment_only ? '#d1d5db' : (t.to_stage_color || '#6366f1'))">
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <p x-show="!t.is_comment_only" class="text-xs font-medium text-gray-700">
+                                            <span x-show="t.from_stage_name" x-text="t.from_stage_name + ' → '"></span>
+                                            <span x-text="t.to_stage_name" class="font-semibold"></span>
+                                        </p>
+                                        <p x-show="t.is_comment_only" class="text-xs font-medium text-gray-500">💬
+                                            Comment</p>
+                                        <span class="text-[10px] text-gray-400" x-text="timeAgo(t.created_at)"></span>
+                                    </div>
+                                    <p x-show="t.notes" class="text-xs text-gray-500 mt-0.5" x-text="t.notes"></p>
+                                    <p class="text-[10px] text-gray-400" x-text="'by ' + (t.moved_by_name || 'System')">
+                                    </p>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="!app.timeline?.length" class="text-xs text-gray-400 italic ml-6">No activity
+                            recorded.</div>
+                    </div>
+                </div>
+            </div>
+        </template>
+        <div x-show="!pipelineApps.length" class="text-center py-16 bg-white rounded-xl border border-gray-200">
+            <svg class="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <p class="text-sm text-gray-400">This candidate hasn't been added to any pipeline yet.</p>
+        </div>
+    </div>
+
+    <!-- Edit Modal — INSIDE the x-data component so showEditModal is in scope -->
+    <template x-if="showEditModal">
+        <div class="fixed z-50 inset-0 overflow-y-auto" @keydown.escape.window="showEditModal = false">
+            <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+                <div class="fixed inset-0 transition-opacity" aria-hidden="true" @click="showEditModal = false">
+                    <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+                </div>
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                <div
+                    class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Edit Candidate Profile</h3>
+                    <form @submit.prevent="saveEdit" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">First Name</label>
+                                <input type="text" x-model="editForm.first_name"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700">Last Name</label>
+                                <input type="text" x-model="editForm.last_name"
+                                    class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Email</label>
+                            <input type="email" x-model="editForm.email"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Phone</label>
+                            <input type="text" x-model="editForm.phone"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Location</label>
+                            <input type="text" x-model="editForm.location"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">LinkedIn URL</label>
+                            <input type="url" x-model="editForm.linkedin_url"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">GitHub URL</label>
+                            <input type="url" x-model="editForm.github_url"
+                                class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border">
+                        </div>
+                        <div class="mt-5 sm:mt-6 flex space-x-3">
+                            <button type="button" @click="showEditModal = false"
+                                class="flex-1 inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50">
+                                Cancel
+                            </button>
+                            <button type="submit" :disabled="saving"
+                                class="flex-1 inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+                                <span x-show="saving">Saving...</span>
+                                <span x-show="!saving">Save Changes</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </template>
+
+</div><!-- end x-data candidateDetail() -->
+
+<script>
+    function candidateDetail() {
+        return {
+            candidateId: window.location.pathname.split('/').pop(),
+            data: {},
+            pipelineApps: [],
+            activeTab: 'profile',
+            showEditModal: false,
+            saving: false,
+            editForm: {},
+
+            get salaryData() {
+                return this.pipelineApps.filter(a => a.current_ctc || a.expected_ctc || a.notice_period);
+            },
+
+            async init() {
+                try {
+                    const res = await fetch(`/api/v1/candidates/${this.candidateId}`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.data = json.data;
+                        this.editForm = {
+                            first_name: this.data.first_name,
+                            last_name: this.data.last_name,
+                            email: this.data.email,
+                            phone: this.data.phone,
+                            location: this.data.location,
+                            linkedin_url: this.data.linkedin_url,
+                            github_url: this.data.github_url
+                        };
+                    }
+                } catch (e) {
+                    console.error('Failed to fetch candidate', e);
+                }
+                await this.fetchPipelineHistory();
+            },
+
+            async fetchPipelineHistory() {
+                try {
+                    const res = await fetch(`/api/v1/candidates/${this.candidateId}/pipeline-history/`);
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        this.pipelineApps = json.data || [];
+                    }
+                } catch (e) { console.error('Pipeline history error', e); }
+            },
+
+            currentStageColor(app) {
+                return app.timeline?.find(t => t.to_stage_name === app.current_stage_name)?.to_stage_color || '#6366f1';
+            },
+
+            timeAgo(dateStr) {
+                if (!dateStr) return '';
+                const diff = Date.now() - new Date(dateStr).getTime();
+                const mins = Math.floor(diff / 60000);
+                if (mins < 1) return 'just now';
+                if (mins < 60) return mins + 'm ago';
+                const hrs = Math.floor(mins / 60);
+                if (hrs < 24) return hrs + 'h ago';
+                const days = Math.floor(hrs / 24);
+                if (days < 30) return days + 'd ago';
+                return Math.floor(days / 30) + 'mo ago';
+            },
+
+            async saveEdit() {
+                this.saving = true;
+                try {
+                    const csrf = document.cookie.split('; ')
+                        .find(r => r.startsWith('csrftoken='))?.split('=')[1] || '';
+                    const res = await fetch(`/api/v1/candidates/${this.candidateId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrf,
+                        },
+                        body: JSON.stringify(this.editForm)
+                    });
+                    const json = await res.json();
+                    if (json.status === 'success') {
+                        Object.assign(this.data, json.data);
+                        Object.assign(this.editForm, json.data);
+                        this.showEditModal = false;
+                    } else {
+                        throw new Error(json.error || 'Update failed');
+                    }
+                } catch (e) {
+                    alert('Error: ' + e.message);
+                } finally {
+                    this.saving = false;
+                }
+            },
+
+            async deleteCandidate() {
+                if (!confirm('Are you sure you want to delete this candidate? All their analyses will also be deleted.')) {
+                    return;
+                }
+                try {
+                    const res = await fetch(`/api/v1/candidates/${this.candidateId}`, {
+                        method: 'DELETE'
+                    });
+                    const json = await res.json();
+                    if (res.ok) {
+                        alert('Candidate deleted successfully');
+                        window.location.href = '/candidates';
+                    } else {
+                        throw new Error(json.error || 'Delete failed');
+                    }
+                } catch (e) {
+                    alert('Error: ' + e.message);
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

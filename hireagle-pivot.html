@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hireagle — Workforce Intelligence & Talent Redeployment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0d1117;
+    --slate: #1c2536;
+    --mid: #3d4f6a;
+    --muted: #8a97ab;
+    --fog: #e8ecf0;
+    --paper: #f5f4f0;
+    --white: #ffffff;
+    --gold: #c8952a;
+    --gold-light: #e8b84b;
+    --accent: #2a5fc8;
+    --accent-light: #4a7fe8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(245,244,240,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(13,17,23,0.08);
+    padding: 0 48px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+  }
+
+  .nav-logo .eagle-mark {
+    width: 32px;
+    height: 32px;
+    background: var(--ink);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--mid);
+    transition: color 0.2s;
+    letter-spacing: 0.1px;
+  }
+
+  .nav-links a:hover { color: var(--ink); }
+
+  .nav-cta {
+    background: var(--ink);
+    color: var(--white) !important;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+    transition: background 0.2s !important;
+  }
+
+  .nav-cta:hover { background: var(--slate) !important; color: var(--white) !important; }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    padding: 120px 48px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 24px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 1px;
+    background: var(--gold);
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(44px, 5vw, 64px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    color: var(--ink);
+    margin-bottom: 24px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 300;
+  }
+
+  .hero-sub {
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--mid);
+    line-height: 1.65;
+    max-width: 480px;
+    margin-bottom: 40px;
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--ink);
+    color: var(--white);
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.1px;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(13,17,23,0.18);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mid);
+    font-size: 15px;
+    font-weight: 400;
+    text-decoration: none;
+    border-bottom: 1px solid var(--fog);
+    padding-bottom: 2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .btn-ghost:hover { color: var(--ink); border-color: var(--ink); }
+
+  /* Stats row */
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--fog);
+    border: 1px solid var(--fog);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 56px;
+  }
+
+  .stat-cell {
+    background: var(--white);
+    padding: 24px 20px;
+    text-align: left;
+  }
+
+  .stat-number {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 6px;
+    counter-reset: num;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+    letter-spacing: 0.1px;
+  }
+
+  /* Hero visual */
+  .hero-visual {
+    position: relative;
+    height: 560px;
+  }
+
+  .org-diagram {
+    position: absolute;
+    inset: 0;
+    background: var(--white);
+    border-radius: 20px;
+    border: 1px solid var(--fog);
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(13,17,23,0.08);
+    padding: 32px;
+  }
+
+  .org-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .skill-nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .skill-tag {
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    animation: tagFloat 3s ease-in-out infinite;
+  }
+
+  .skill-tag.active { background: var(--ink); color: var(--white); }
+  .skill-tag.medium { background: var(--fog); color: var(--mid); }
+  .skill-tag.highlight { background: rgba(200,149,42,0.12); color: var(--gold); border: 1px solid rgba(200,149,42,0.3); }
+
+  @keyframes tagFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+
+  .redeployment-flow {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 12px;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .flow-row:last-child { margin-bottom: 0; }
+
+  .flow-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--fog);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .flow-info { flex: 1; }
+
+  .flow-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .flow-role { font-size: 11px; color: var(--muted); }
+
+  .flow-badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  .flow-badge.redeploy { background: rgba(42,95,200,0.1); color: var(--accent); }
+  .flow-badge.match { background: rgba(200,149,42,0.12); color: var(--gold); }
+  .flow-badge.gap { background: rgba(13,17,23,0.06); color: var(--muted); }
+
+  .trust-bar {
+    margin-top: 56px;
+  }
+
+  .trust-label {
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .trust-logos {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .trust-logos img {
+    height: 22px;
+    opacity: 0.45;
+    filter: grayscale(100%);
+    transition: opacity 0.2s;
+  }
+
+  .trust-logos img:hover { opacity: 0.7; }
+
+  /* ── SECTION SHARED ── */
+  section { padding: 100px 48px; }
+
+  .section-inner { max-width: 1280px; margin: 0 auto; }
+
+  .section-eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-eyebrow::before {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 1px;
+    background: var(--gold);
+  }
+
+  h2 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(32px, 3.5vw, 48px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+
+  h2 em { font-style: italic; color: var(--gold); font-weight: 300; }
+
+  .section-sub {
+    font-size: 17px;
+    font-weight: 300;
+    color: var(--mid);
+    max-width: 520px;
+    line-height: 1.65;
+    margin-bottom: 64px;
+  }
+
+  /* ── PROBLEMS ── */
+  #problems { background: var(--ink); }
+
+  #problems .section-eyebrow { color: var(--gold); }
+  #problems .section-eyebrow::before { background: var(--gold); }
+  #problems h2 { color: var(--white); }
+  #problems .section-sub { color: rgba(255,255,255,0.55); margin-bottom: 64px; }
+
+  .problems-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .problem-card {
+    background: rgba(255,255,255,0.02);
+    padding: 36px 28px;
+    position: relative;
+    transition: background 0.3s;
+  }
+
+  .problem-card:hover { background: rgba(255,255,255,0.05); }
+
+  .problem-stat {
+    font-family: 'Fraunces', serif;
+    font-size: 40px;
+    font-weight: 600;
+    color: var(--gold);
+    line-height: 1;
+    margin-bottom: 12px;
+    letter-spacing: -1px;
+  }
+
+  .problem-card h3 {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--white);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .problem-card p {
+    font-size: 13px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.6;
+  }
+
+  /* ── FEATURES ── */
+  #features { background: var(--paper); }
+
+  .features-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 80px;
+  }
+
+  .feature-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .feature-row.reverse { direction: rtl; }
+  .feature-row.reverse > * { direction: ltr; }
+
+  .feature-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--fog);
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+
+  .feature-row h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin-bottom: 14px;
+  }
+
+  .feature-row p {
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--mid);
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+
+  .feature-metric {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .feature-metric .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  .feature-visual {
+    background: var(--white);
+    border-radius: 16px;
+    border: 1px solid var(--fog);
+    padding: 28px;
+    min-height: 280px;
+    box-shadow: 0 8px 32px rgba(13,17,23,0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .visual-header {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--fog);
+  }
+
+  /* Skill graph visual */
+  .skill-bars { display: flex; flex-direction: column; gap: 12px; }
+
+  .skill-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .skill-bar-label { font-size: 12px; color: var(--mid); width: 100px; flex-shrink: 0; }
+
+  .skill-bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--fog);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: var(--ink);
+    animation: fillBar 1.5s ease-out forwards;
+    transform-origin: left;
+  }
+
+  @keyframes fillBar { from { width: 0%; } }
+
+  .skill-bar-pct { font-size: 12px; font-weight: 500; color: var(--ink); width: 32px; text-align: right; }
+
+  /* Pipeline visual */
+  .pipeline-cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .pipeline-col-header {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .pipeline-card {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-left: 2px solid var(--fog);
+    font-size: 12px;
+    color: var(--mid);
+  }
+
+  .pipeline-card.highlighted { border-left-color: var(--gold); color: var(--ink); }
+  .pipeline-card.accent { border-left-color: var(--accent); }
+
+  /* AI chat visual */
+  .chat-bubble {
+    background: var(--fog);
+    border-radius: 12px 12px 12px 2px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--mid);
+    max-width: 85%;
+    line-height: 1.5;
+  }
+
+  .chat-bubble.response {
+    background: var(--ink);
+    color: var(--white);
+    border-radius: 12px 12px 2px 12px;
+    align-self: flex-end;
+    margin-left: auto;
+    font-weight: 300;
+  }
+
+  .chat-bubbles { display: flex; flex-direction: column; gap: 10px; }
+
+  /* Interview visual */
+  .question-cards { display: flex; flex-direction: column; gap: 10px; }
+
+  .q-card {
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--mid);
+    line-height: 1.5;
+    border: 1px solid var(--fog);
+    position: relative;
+    padding-left: 36px;
+  }
+
+  .q-card::before {
+    content: 'Q';
+    position: absolute;
+    left: 12px;
+    top: 14px;
+    font-family: 'Fraunces', serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gold);
+  }
+
+  /* ── HOW IT WORKS ── */
+  #how { background: var(--white); }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    background: var(--fog);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--fog);
+  }
+
+  .step-cell {
+    background: var(--white);
+    padding: 36px 28px;
+    position: relative;
+  }
+
+  .step-num {
+    font-family: 'Fraunces', serif;
+    font-size: 48px;
+    font-weight: 600;
+    color: var(--fog);
+    line-height: 1;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
+
+  .step-cell h4 {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .step-cell p {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  /* ── ETHICS ── */
+  #ethics { background: var(--paper); }
+
+  .ethics-lead {
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--mid);
+    line-height: 1.7;
+    max-width: 640px;
+    margin-bottom: 56px;
+  }
+
+  .ethics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+  }
+
+  .ethics-card {
+    background: var(--white);
+    border-radius: 14px;
+    padding: 28px 24px;
+    border: 1px solid var(--fog);
+  }
+
+  .ethics-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--fog);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+
+  .ethics-card h4 {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .ethics-card p {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── TESTIMONIALS ── */
+  #testimonials { background: var(--ink); padding: 100px 48px; }
+
+  #testimonials .section-eyebrow { color: var(--gold); }
+  #testimonials .section-eyebrow::before { background: var(--gold); }
+  #testimonials h2 { color: var(--white); }
+
+  .testi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 56px;
+  }
+
+  .testi-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 28px;
+    transition: background 0.3s;
+  }
+
+  .testi-card:hover { background: rgba(255,255,255,0.07); }
+
+  .testi-quote {
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 300;
+    font-style: italic;
+    color: rgba(255,255,255,0.8);
+    line-height: 1.7;
+    margin-bottom: 24px;
+  }
+
+  .testi-source {
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    font-weight: 400;
+  }
+
+  .testi-source strong {
+    color: rgba(255,255,255,0.65);
+    font-weight: 500;
+  }
+
+  /* ── CTA ── */
+  #cta {
+    background: var(--paper);
+    padding: 120px 48px;
+    text-align: center;
+  }
+
+  #cta h2 {
+    max-width: 640px;
+    margin: 0 auto 20px;
+  }
+
+  #cta p {
+    font-size: 17px;
+    font-weight: 300;
+    color: var(--mid);
+    max-width: 440px;
+    margin: 0 auto 40px;
+    line-height: 1.65;
+  }
+
+  .cta-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--white);
+    border-top: 1px solid var(--fog);
+    padding: 36px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .footer-logo {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .footer-links a {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--ink); }
+
+  .footer-copy {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Animations */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .fade-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .delay-1 { transition-delay: 0.1s; }
+  .delay-2 { transition-delay: 0.2s; }
+  .delay-3 { transition-delay: 0.3s; }
+  .delay-4 { transition-delay: 0.4s; }
+
+  /* Counters */
+  .counter { display: inline-block; }
+
+  @media (max-width: 900px) {
+    nav { padding: 0 24px; }
+    .nav-links { display: none; }
+    #hero { grid-template-columns: 1fr; padding: 100px 24px 60px; }
+    .hero-visual { display: none; }
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .problems-grid { grid-template-columns: repeat(2, 1fr); }
+    .feature-row { grid-template-columns: 1fr; }
+    .feature-row.reverse { direction: ltr; }
+    .steps-grid { grid-template-columns: repeat(2, 1fr); }
+    .ethics-grid { grid-template-columns: repeat(2, 1fr); }
+    .testi-grid { grid-template-columns: 1fr; }
+    section { padding: 60px 24px; }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="eagle-mark">🦅</div>
+    Hireagle
+  </a>
+  <ul class="nav-links">
+    <li><a href="#problems">The Opportunity</a></li>
+    <li><a href="#features">Platform</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#ethics">Ethics</a></li>
+    <li><a href="https://tally.so/r/WOoM0N" class="nav-cta">Request Access</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero" style="padding-top:120px; padding-bottom:80px;">
+  <div>
+    <div class="hero-eyebrow">Workforce Intelligence Platform</div>
+    <h1>Your workforce is full of <em>extraordinary potential.</em> Now you can see all of it.</h1>
+    <p class="hero-sub">
+      Hireagle maps every skill across your organization, reveals untapped capacity, and connects your people to the roles where they'll thrive — creating value at every level of the business.
+    </p>
+    <div class="hero-actions">
+      <a href="https://tally.so/r/WOoM0N" class="btn-primary">Request early access →</a>
+      <a href="#features" class="btn-ghost">See the platform ↓</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-cell">
+        <div class="stat-number"><span class="counter" data-target="70">0</span>%</div>
+        <div class="stat-label">More roles filled by growing internal talent</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-number"><span class="counter" data-target="3">0</span>s</div>
+        <div class="stat-label">To surface the right internal candidate</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-number"><span class="counter" data-target="4">0</span>×</div>
+        <div class="stat-label">Faster talent placement vs manual processes</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-number"><span class="counter" data-target="96">0</span>%</div>
+        <div class="stat-label">Skill mapping accuracy across your org</div>
+      </div>
+    </div>
+
+    <div class="trust-bar" style="margin-top:40px;">
+      <div class="trust-label">Trusted by forward-thinking teams</div>
+      <div class="trust-logos">
+        <img src="https://hireagle.com/.\static\images\Triumphal.png" alt="Triumphal" />
+        <img src="https://hireagle.com/.\static\images\hyperstack-logo-v3.png" alt="Hyperstack" />
+        <img src="https://hireagle.com/.\static\images\Elverve_full_colored.svg" alt="Elverve" />
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="org-diagram">
+      <div class="org-title">Live Talent Intelligence View</div>
+      <div class="skill-nodes">
+        <span class="skill-tag active">Python</span>
+        <span class="skill-tag highlight">ML Ops</span>
+        <span class="skill-tag medium">Product Strategy</span>
+        <span class="skill-tag active">Data Engineering</span>
+        <span class="skill-tag medium">API Design</span>
+        <span class="skill-tag highlight">Change Mgmt</span>
+        <span class="skill-tag medium">SQL</span>
+        <span class="skill-tag active">Cloud Infra</span>
+        <span class="skill-tag medium">BI & Reporting</span>
+        <span class="skill-tag highlight">LLM Evaluation</span>
+      </div>
+      <div class="redeployment-flow">
+        <div class="org-title" style="margin-bottom:16px;">Redeployment Matches</div>
+        <div class="flow-row">
+          <div class="flow-avatar">👩‍💻</div>
+          <div class="flow-info">
+            <div class="flow-name">Priya Sharma</div>
+            <div class="flow-role">Sr. Engineer → AI Team Opening</div>
+          </div>
+          <div class="flow-badge match">94% match</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-avatar">🧑‍🔬</div>
+          <div class="flow-info">
+            <div class="flow-name">Daniel Osei</div>
+            <div class="flow-role">Data Analyst → Product Ops</div>
+          </div>
+          <div class="flow-badge redeploy">Redeploy</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-avatar">👨‍💼</div>
+          <div class="flow-info">
+            <div class="flow-name">Soo-Jin Park</div>
+            <div class="flow-role">Project Lead → People Ops</div>
+          </div>
+          <div class="flow-badge gap">Upskill needed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEMS -->
+<section id="problems">
+  <div class="section-inner">
+    <div class="section-eyebrow fade-up">The opportunity</div>
+    <h2 class="fade-up delay-1">The most powerful hire you can make <em>is already on your payroll.</em></h2>
+    <p class="section-sub fade-up delay-2">Forward-thinking CHROs are turning their existing workforce into a strategic advantage. Here's what becomes possible.</p>
+
+    <div class="problems-grid">
+      <div class="problem-card fade-up">
+        <div class="problem-stat">$1.7M</div>
+        <h3>Reinvested annually when internal talent fills open roles</h3>
+        <p>Every internal placement puts recruiting fees, onboarding costs, and ramp time back into the business — compounding across every department, every quarter.</p>
+      </div>
+      <div class="problem-card fade-up delay-1">
+        <div class="problem-stat">68%</div>
+        <h3>Of employees stay longer when they see a clear growth path</h3>
+        <p>People don't leave for money alone. When employees see opportunity inside the org, they invest deeper — and your institutional knowledge stays where it belongs.</p>
+      </div>
+      <div class="problem-card fade-up delay-2">
+        <div class="problem-stat">Full map</div>
+        <h3>A complete picture of every skill your organization owns</h3>
+        <p>Imagine knowing exactly what your workforce can do — across every team, role, and level. Hireagle gives CHROs a living, searchable atlas of organizational capability.</p>
+      </div>
+      <div class="problem-card fade-up delay-3">
+        <div class="problem-stat">One view</div>
+        <h3>All your talent intelligence, unified in a single platform</h3>
+        <p>HRIS, performance, projects, skills — all connected. One platform that gives you a complete, real-time understanding of your workforce and where it can go next.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="section-eyebrow fade-up">What's possible</div>
+    <h2 class="fade-up delay-1">One platform. Total workforce <em>intelligence.</em></h2>
+    <p class="section-sub fade-up delay-2">Five capabilities built for CHROs who want to lead their workforce with clarity, confidence, and strategic purpose.</p>
+
+    <div class="features-stack">
+
+      <!-- Feature 1 -->
+      <div class="feature-row fade-up">
+        <div>
+          <div class="feature-badge">Skills Graph</div>
+          <h3>Every employee. Every skill. Mapped in minutes.</h3>
+          <p>Hireagle ingests employee profiles, performance data, project histories, and self-assessments to build a living, queryable skills graph for your entire organization — automatically enriched and always up to date.</p>
+          <div class="feature-metric"><div class="dot"></div> 96% mapping accuracy across 10,000+ skill taxonomies</div>
+        </div>
+        <div class="feature-visual">
+          <div class="visual-header">Org-Wide Skill Coverage</div>
+          <div class="skill-bars">
+            <div class="skill-bar-row">
+              <div class="skill-bar-label">Data Science</div>
+              <div class="skill-bar-track"><div class="skill-bar-fill" style="width:82%"></div></div>
+              <div class="skill-bar-pct">82%</div>
+            </div>
+            <div class="skill-bar-row">
+              <div class="skill-bar-label">Cloud Infra</div>
+              <div class="skill-bar-track"><div class="skill-bar-fill" style="width:67%"></div></div>
+              <div class="skill-bar-pct">67%</div>
+            </div>
+            <div class="skill-bar-row">
+              <div class="skill-bar-label">ML Ops</div>
+              <div class="skill-bar-track"><div class="skill-bar-fill" style="width:44%"></div></div>
+              <div class="skill-bar-pct">44%</div>
+            </div>
+            <div class="skill-bar-row">
+              <div class="skill-bar-label">Product Mgmt</div>
+              <div class="skill-bar-track"><div class="skill-bar-fill" style="width:71%"></div></div>
+              <div class="skill-bar-pct">71%</div>
+            </div>
+            <div class="skill-bar-row">
+              <div class="skill-bar-label">Change Mgmt</div>
+              <div class="skill-bar-track"><div class="skill-bar-fill" style="width:33%"></div></div>
+              <div class="skill-bar-pct">33%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="feature-row reverse fade-up">
+        <div>
+          <div class="feature-badge">Redeployment Engine</div>
+          <h3>Give your best internal candidates the first look at every open role.</h3>
+          <p>When a role opens, Hireagle scores every internal employee against it — skills fit, experience depth, growth potential, and ramp readiness — with clear reasoning behind every recommendation, so your team can move with confidence.</p>
+          <div class="feature-metric"><div class="dot"></div> 87% of roles matched to qualified internal candidates first</div>
+        </div>
+        <div class="feature-visual">
+          <div class="visual-header">Internal Match Pipeline</div>
+          <div class="pipeline-cols">
+            <div>
+              <div class="pipeline-col-header">Identified</div>
+              <div class="pipeline-card highlighted">Priya S. — 94%</div>
+              <div class="pipeline-card">Marcus T. — 88%</div>
+              <div class="pipeline-card">Aiko W. — 81%</div>
+            </div>
+            <div>
+              <div class="pipeline-col-header">In Review</div>
+              <div class="pipeline-card accent">Daniel O. — 79%</div>
+              <div class="pipeline-card">Fatima R. — 76%</div>
+            </div>
+            <div>
+              <div class="pipeline-col-header">Redeployed</div>
+              <div class="pipeline-card highlighted">Jay P. ✓</div>
+              <div class="pipeline-card highlighted">Lin W. ✓</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="feature-row fade-up">
+        <div>
+          <div class="feature-badge">Talent Command Center</div>
+          <h3>Every person, every move — guided, tracked, celebrated.</h3>
+          <p>A Kanban-style talent board with custom stages, full audit trails, and real-time status on every internal journey. Whether you're orchestrating 10 transitions or 1,000, every person has a clear path forward and every milestone is captured.</p>
+          <div class="feature-metric"><div class="dot"></div> 100% pipeline visibility across all active talent journeys</div>
+        </div>
+        <div class="feature-visual">
+          <div class="visual-header">Redeployment Command Center</div>
+          <div class="pipeline-cols">
+            <div>
+              <div class="pipeline-col-header">Skills Assessed</div>
+              <div class="pipeline-card">Engineering — 12</div>
+              <div class="pipeline-card">Design — 4</div>
+              <div class="pipeline-card highlighted">Data — 9</div>
+            </div>
+            <div>
+              <div class="pipeline-col-header">Matched</div>
+              <div class="pipeline-card accent">AI Team — 3</div>
+              <div class="pipeline-card">Product — 5</div>
+            </div>
+            <div>
+              <div class="pipeline-col-header">Placed</div>
+              <div class="pipeline-card highlighted">7 this quarter ✓</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 4 -->
+      <div class="feature-row reverse fade-up">
+        <div>
+          <div class="feature-badge">Wingman AI Agent</div>
+          <h3>"Who in Engineering can shift to our new AI team?" — just ask.</h3>
+          <p>The built-in AI agent queries your live workforce graph and returns instant answers in plain language. Capability coverage by division, talent readiness by department, growth opportunities by team — meaningful intelligence, delivered in seconds.</p>
+          <div class="feature-metric"><div class="dot"></div> Instant workforce answers, always ready when you need them</div>
+        </div>
+        <div class="feature-visual">
+          <div class="visual-header">Wingman Agent</div>
+          <div class="chat-bubbles">
+            <div class="chat-bubble">Which people in Engineering have the strongest ML and data skills to contribute to our new AI roadmap?</div>
+            <div class="chat-bubble response">Found 6 strong candidates with relevant ML and data skills. Top recommendation: Priya Sharma (Senior Engineer, 94% fit for AI Ops role) — available for a transition conversation now.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 5 -->
+      <div class="feature-row fade-up">
+        <div>
+          <div class="feature-badge">Growth Path Builder</div>
+          <h3>Personalized growth paths that turn potential into performance.</h3>
+          <p>For every employee ready for their next chapter, Hireagle builds a targeted growth plan — specific learning paths, mentorship pairings, and a clear timeline. Every person gets a route to where they want to go, and the organization gains a stronger, more versatile team.</p>
+          <div class="feature-metric"><div class="dot"></div> 15 weeks average time-to-readiness for high-potential employees</div>
+        </div>
+        <div class="feature-visual">
+          <div class="visual-header">Transition Plan — Daniel Osei</div>
+          <div class="question-cards">
+            <div class="q-card">Complete Google Cloud Professional Data Engineer certification — 6 weeks, est. 4hrs/wk</div>
+            <div class="q-card">Shadow product operations pod for 2 sprint cycles to build context on KPI ownership</div>
+            <div class="q-card">Pair with Soo-Jin Park for bi-weekly mentorship on stakeholder communication frameworks</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <div class="section-eyebrow fade-up">How it works</div>
+    <h2 class="fade-up delay-1">Four steps. One outcome: <em>your people, thriving in the right roles.</em></h2>
+
+    <div class="steps-grid" style="margin-top:56px;">
+      <div class="step-cell fade-up">
+        <div class="step-num">01</div>
+        <h4>Connect your data sources</h4>
+        <p>Sync your HRIS, ATS, performance tools, and project management systems. Hireagle ingests it all and builds your skills graph automatically.</p>
+      </div>
+      <div class="step-cell fade-up delay-1">
+        <div class="step-num">02</div>
+        <h4>Map your workforce</h4>
+        <p>AI extracts and structures skills, experience depth, project history, and growth signals for every employee. Your entire organization becomes a searchable talent asset.</p>
+      </div>
+      <div class="step-cell fade-up delay-2">
+        <div class="step-num">03</div>
+        <h4>Discover your matches</h4>
+        <p>Open a role or explore growth opportunities. Hireagle surfaces the strongest internal matches instantly — ranked by fit, readiness, and potential.</p>
+      </div>
+      <div class="step-cell fade-up delay-3">
+        <div class="step-num">04</div>
+        <h4>Move people forward</h4>
+        <p>Redeploy your best-fit candidates, launch personalized growth plans, and build the agile workforce your business needs — from the talent you already have.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ETHICS -->
+<section id="ethics">
+  <div class="section-inner">
+    <div class="section-eyebrow fade-up">Responsible AI</div>
+    <h2 class="fade-up delay-1">Powerful intelligence, <em>guided by your people.</em></h2>
+    <p class="ethics-lead fade-up delay-2">
+      Hireagle's AI is designed to amplify human judgment — not replace it. Every recommendation, match score, and growth plan is a starting point for your leaders to act on, discuss, and own. The platform puts more capability in your people managers' hands, not less.
+    </p>
+
+    <div class="ethics-grid">
+      <div class="ethics-card fade-up">
+        <div class="ethics-icon">🧑‍⚖️</div>
+        <h4>You lead every decision</h4>
+        <p>AI surfaces the best options. Your leaders make the calls. Every talent action is reviewed, approved, and owned by your people team.</p>
+      </div>
+      <div class="ethics-card fade-up delay-1">
+        <div class="ethics-icon">🔒</div>
+        <h4>Skills-first matching</h4>
+        <p>Every match is based on capability, experience, and growth trajectory. Demographic data plays no role — only what people can do and where they can grow.</p>
+      </div>
+      <div class="ethics-card fade-up delay-2">
+        <div class="ethics-icon">📋</div>
+        <h4>Full transparency, always</h4>
+        <p>Every recommendation comes with clear reasoning. Every action is logged and reviewable. Your team always knows why and how each decision was made.</p>
+      </div>
+      <div class="ethics-card fade-up delay-3">
+        <div class="ethics-icon">🌐</div>
+        <h4>Built for global teams</h4>
+        <p>Designed in alignment with EU AI Act, GDPR, and evolving AI-in-HR standards across North America, Europe, and APAC — ready wherever your workforce is.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="section-inner">
+    <div class="section-eyebrow fade-up">From our customers</div>
+    <h2 class="fade-up delay-1" style="color:white;">Real results from <em>real CHROs.</em></h2>
+
+    <div class="testi-grid">
+      <div class="testi-card fade-up">
+        <p class="testi-quote">"We found 14 qualified internal candidates for roles we were about to post externally. Our team moved faster, and our people felt genuinely valued."</p>
+        <div class="testi-source">— <strong>Chief People Officer</strong>, Series C Enterprise SaaS</div>
+      </div>
+      <div class="testi-card fade-up delay-1">
+        <p class="testi-quote">"The skills graph transformed how our leadership team thinks about growth. We now see our workforce as a deployable strategic asset — not just headcount."</p>
+        <div class="testi-source">— <strong>CHRO</strong>, Global FinTech Company</div>
+      </div>
+      <div class="testi-card fade-up delay-2">
+        <p class="testi-quote">"Wingman gave us a workforce answer in 30 seconds that used to take two weeks of analysis. Our HR team now focuses on strategy, not spreadsheets."</p>
+        <div class="testi-source">— <strong>VP of Talent</strong>, Enterprise Tech Company</div>
+      </div>
+      <div class="testi-card fade-up delay-3">
+        <p class="testi-quote">"Our internal fill rate went from near zero to 40% of all openings. The ROI was clear within the first quarter, and our employees love the visibility."</p>
+        <div class="testi-source">— <strong>Head of People Operations</strong>, AI Startup</div>
+      </div>
+      <div class="testi-card fade-up delay-4">
+        <p class="testi-quote">"Now we can show every employee a real path to grow before they ever think about leaving. That's changed how people feel about building their careers here."</p>
+        <div class="testi-source">— <strong>Talent Acquisition Director</strong>, SaaS Platform</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="section-inner" style="display:flex;flex-direction:column;align-items:center;">
+    <div class="section-eyebrow" style="margin-bottom:20px;">Get started</div>
+    <h2>Your workforce is your greatest <em>competitive advantage.</em></h2>
+    <p>Join the CHROs building smarter, more resilient organizations — powered by the talent they already have.</p>
+    <div class="cta-actions">
+      <a href="https://tally.so/r/WOoM0N" class="btn-primary">Get early access →</a>
+      <a href="#" class="btn-ghost">Talk to sales</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="footer-logo">🦅 Hireagle</a>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Contact</a>
+    <a href="https://www.linkedin.com/company/hireagle">LinkedIn</a>
+  </div>
+  <div class="footer-copy">© 2026 HireAgle. All rights reserved.</div>
+</footer>
+
+<script>
+  // Intersection Observer for fade-up
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  // Counter animation
+  function animateCounter(el) {
+    const target = parseInt(el.dataset.target);
+    const duration = 1600;
+    const start = performance.now();
+    function update(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(eased * target);
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+
+  const statsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.counter').forEach(animateCounter);
+        statsObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.5 });
+
+  const statsEl = document.querySelector('.hero-stats');
+  if (statsEl) statsObserver.observe(statsEl);
+
+  // Skill tag animation stagger
+  document.querySelectorAll('.skill-tag').forEach((tag, i) => {
+    tag.style.animationDelay = `${i * 0.3}s`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6" x-data="tokenAudit()" x-init="init()">
+
+    <!-- Header -->
+    <div class="md:flex md:items-center md:justify-between">
+        <div class="flex-1 min-w-0">
+            <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+                Token Audit
+            </h2>
+            <p class="mt-1 text-sm text-gray-500">Track LLM API usage, token consumption, and costs</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <dt class="text-sm font-medium text-gray-500 truncate">Total API Calls</dt>
+                <dd class="mt-1 text-2xl font-semibold text-gray-900" x-text="summary.total_records">0</dd>
+            </div>
+        </div>
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <dt class="text-sm font-medium text-gray-500 truncate">Total Cost</dt>
+                <dd class="mt-1 text-2xl font-semibold text-green-600" x-text="'$' + summary.total_cost_usd.toFixed(4)">
+                    $0.0000</dd>
+            </div>
+        </div>
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <dt class="text-sm font-medium text-gray-500 truncate">Total Tokens</dt>
+                <dd class="mt-1 text-2xl font-semibold text-gray-900" x-text="summary.total_tokens.toLocaleString()">0
+                </dd>
+            </div>
+        </div>
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <dt class="text-sm font-medium text-gray-500 truncate">Input Tokens</dt>
+                <dd class="mt-1 text-2xl font-semibold text-blue-600"
+                    x-text="summary.total_input_tokens.toLocaleString()">0</dd>
+            </div>
+        </div>
+        <div class="bg-white overflow-hidden shadow rounded-lg">
+            <div class="p-5">
+                <dt class="text-sm font-medium text-gray-500 truncate">Output Tokens</dt>
+                <dd class="mt-1 text-2xl font-semibold text-purple-600"
+                    x-text="summary.total_output_tokens.toLocaleString()">0</dd>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="bg-white shadow rounded-lg p-4">
+        <div class="flex items-center space-x-4">
+            <label class="text-sm font-medium text-gray-700">Filter by User:</label>
+            <select x-model="selectedUserId" @change="fetchAudit()"
+                class="mt-1 block w-64 pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md border">
+                <option value="">All Users</option>
+                <template x-for="user in users" :key="user.id">
+                    <option :value="user.id" x-text="user.name + ' (' + user.email + ')'"></option>
+                </template>
+            </select>
+            <button @click="fetchAudit()"
+                class="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary hover:bg-indigo-700">
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div x-show="loading" class="text-center py-8">
+        <svg class="animate-spin h-8 w-8 text-primary mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none"
+            viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor"
+                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+            </path>
+        </svg>
+        <p class="mt-2 text-sm text-gray-500">Loading audit data...</p>
+    </div>
+
+    <!-- Audit Table -->
+    <div x-show="!loading" class="bg-white shadow overflow-hidden sm:rounded-lg">
+        <div class="px-4 py-5 border-b border-gray-200 sm:px-6 flex justify-between items-center">
+            <h3 class="text-lg leading-6 font-medium text-gray-900">
+                Audit Records
+                <span class="ml-2 text-sm text-gray-500" x-text="'(' + audits.length + ' records)'"></span>
+            </h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Timestamp</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Operation</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model
+                        </th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User
+                        </th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Input</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Output</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Total</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Cost
+                            (USD)</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Time
+                            (ms)</th>
+                        <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Status</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="audits.length === 0">
+                        <tr>
+                            <td colspan="10" class="px-4 py-8 text-center text-gray-500">No audit records found.</td>
+                        </tr>
+                    </template>
+                    <template x-for="audit in audits" :key="audit.id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500"
+                                x-text="audit.created_at ? new Date(audit.created_at).toLocaleString() : '-'"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900"
+                                x-text="audit.operation"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+                                <span class="px-2 py-1 text-xs font-medium rounded bg-blue-50 text-blue-700"
+                                    x-text="audit.model"></span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500"
+                                x-text="audit.user_email || '-'"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-right text-blue-600 font-mono"
+                                x-text="(audit.input_tokens || 0).toLocaleString()"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-right text-purple-600 font-mono"
+                                x-text="(audit.output_tokens || 0).toLocaleString()"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-right font-semibold font-mono"
+                                x-text="(audit.total_tokens || 0).toLocaleString()"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-right text-green-600 font-mono"
+                                x-text="'$' + (audit.cost_usd || 0).toFixed(6)"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-500 font-mono"
+                                x-text="audit.response_time_ms ? audit.response_time_ms.toLocaleString() : '-'"></td>
+                            <td class="px-4 py-3 whitespace-nowrap text-center">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full"
+                                    :class="audit.status === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                                    x-text="audit.status"></span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function tokenAudit() {
+        return {
+            audits: [],
+            users: [],
+            selectedUserId: '',
+            loading: true,
+            summary: {
+                total_records: 0,
+                total_cost_usd: 0,
+                total_tokens: 0,
+                total_input_tokens: 0,
+                total_output_tokens: 0
+            },
+
+            async init() {
+                await this.fetchUsers();
+                await this.fetchAudit();
+            },
+
+            async fetchUsers() {
+                try {
+                    const res = await fetch('/api/v1/token-audit/users');
+                    const data = await res.json();
+                    this.users = data.data || [];
+                } catch (e) {
+                    console.error('Failed to fetch users:', e);
+                }
+            },
+
+            async fetchAudit() {
+                this.loading = true;
+                try {
+                    let url = '/api/v1/token-audit';
+                    if (this.selectedUserId) {
+                        url += `?user_id=${this.selectedUserId}`;
+                    }
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    this.audits = data.data || [];
+                    this.summary = data.summary || this.summary;
+                } catch (e) {
+                    console.error('Failed to fetch audit:', e);
+                } finally {
+                    this.loading = false;
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}
